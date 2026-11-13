@@ -698,6 +698,9 @@ print(summary_table)
 ```{r, eval=FALSE}
 # 1. Define resident matrix
 # define WT leslie matrix and get growth rate
+R_a <- 2
+S_j <- 0.4
+S_a <- 0.6
   l_matrix_WT <- matrix(c(
     0, R_a,
     S_j, S_a
