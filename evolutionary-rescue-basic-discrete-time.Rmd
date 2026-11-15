@@ -344,7 +344,7 @@ df$Generation <- as.numeric(rownames(df))
 # Reshape from Wide to Long format for ggplot
 # This creates a column "Age_Class" (AC1, AC2, etc.) and "Population_Size". 
 
-#pivot_longer syntaxc first define what data you are looking at. here we are looking at df, our data frame. cols defines which columns to convert into the long format. we want to convert our Age class collumns into long format. names_to defines what the new column name should be. 
+#pivot_longer syntaxc first define what data you are looking at. here we are looking at df, our data frame. cols defines which columns to convert into the long format. we want to convert our Age class columns into long format. names_to defines what the new column name should be. 
 
 df_long <- pivot_longer(
   df, 
@@ -359,13 +359,10 @@ ggplot(df_long, aes(x = Generation, y = Population_Size, color = Age_Class, line
     "AC1" = "lightgreen",
     "AC2" = "darkgreen",
     "AC1M" = "red",
-    "AC2M" = "darkred")) +
-  labs(title = "Simulating Evolutionary Rescue with 2 Age classes", x = "Generations", y = "Population Size", color = "Age Classes", linetype = "Age Classes")+
-  scale_linetype_manual(values = c(
-    "AC1" = 1,
-    "AC1M" = 1,
-    "AC2" = 2,
-    "AC2M" = 2))
+    "AC2M" = "darkred"),labels = c("AC1" = "WT Juveniles", "AC1M" = "Mutant Juveniles", "AC2" = "WT Adults", "AC2M" = "Mutant Adults")) +
+  scale_linetype_manual(values = c("AC1" = 1,"AC1M" = 1,"AC2" = 2,"AC2M" = 2),labels = c("AC1" = "WT Juveniles","AC1M" = "Mutant Juveniles","AC2" = "WT Adults",
+                                                                                         "AC2M" = "Mutant Adults"))+
+  labs(title = "Simulating Evolutionary Rescue with 2 Age classes", x = "Generations", y = "Population Size", color = "Age Classes", linetype = "Age Classes")
   
 
 
@@ -387,29 +384,20 @@ plot_table_survcompare <- na.omit(as.data.frame(plot_table))
 plot_table_survcompare$S_absolute <- as.numeric(plot_table_survcompare$S_absolute) 
 plot_table_survcompare$`rescue prob.` <- as.numeric(plot_table_survcompare$`rescue prob.`)
 
-Plot_Survcompare <- ggplot(plot_table_survcompare, aes(
-  x = S_absolute, 
-  y = `rescue prob.`, 
-  color = ifelse(!is.na(`rescue prob.`) & ac_s == "on_juveniles" & S_absolute == min(S_absolute[ac_s == "on_juveniles" & !is.na(`rescue prob.`)]), "WT Juvenile", 
-                 ifelse(!is.na(`rescue prob.`) & ac_s == "on_adults" & S_absolute == min(S_absolute[ac_s == "on_adults" & !is.na(`rescue prob.`)]), "WT Adult", 
-                        ac_s))
-)) +
-  geom_point() + 
-  labs(
-    x = "survival rate", 
-    y = "rescue probabability", 
-    title = "Comparing Adult mutant survival rates vs Juvenile mutant survival rates", 
-    subtitle = "and how they effect Evolutionary rescue", 
-    color = "Which age group"
-  ) +
+
+Plot_Survcompare <- ggplot(plot_table_survcompare, aes(x = S_absolute, y = `rescue prob.`, color = ifelse(!is.na(`rescue prob.`) & ac_s == "on_juveniles" & S_absolute == min(S_absolute[ac_s == "on_juveniles" & !is.na(`rescue prob.`)]), "WT Juvenile", ifelse(!is.na(`rescue prob.`) & ac_s == "on_adults" & S_absolute == min(S_absolute[ac_s == "on_adults" & !is.na(`rescue prob.`)]), "WT Adult",ac_s))))+  
+  
+  geom_point() + labs(x = "survival rate", y = "rescue probabability", title = "Comparing Adult mutant survival rates vs Juvenile mutant survival rates", subtitle = "and how they effect Evolutionary rescue", color = "Which age group" )+
   scale_color_manual(values = c(
     "on_adults" = "red",
     "on_juveniles" = "lightblue",
     "WT Juvenile" = "darkblue",
-    "WT Adult" = "maroon"
-  ))
+    "WT Adult" = "maroon"), labels = c("on_adults" = "Mutant Adults", "on_juveniles" = "Mutant Juveniles"))
+   
+ 
+print(Plot_Survcompare)  
 
-print(Plot_Survcompare)
+
 ```
 
 Using a Scatter plot we plot the rescue probabilities of the whole population with varying survival rates. The only parameter that varies is the survival rates of either the Adults or the mutants. In this simulations the mutation does not effect the Reproduction rate meaning it is the same as the wildtype R = 2. The Wildtypes are the first data points marked in maroon and dark blue. Every data point after these initial points (moving to the left on the x axis) is a mutant.
@@ -503,7 +491,7 @@ The 4 dashed lines are growth isoclines showing the absolute growth rate of the 
 
 # Discussion
 
-Plot 1.![](Plots/Survival%20comparrison%20Plot%20.png)
+fig 1.![](Plots/Survival%20comparrison%20Plot%20.png)
 
 Our predicitons varried for our first question of wether mutant Adult Survival rates or mutant juvenile survival rates had a more substantial effect on increasing evolutionary rescue probability.
 
@@ -511,7 +499,7 @@ We are unsure if the observed Steeper curve when increasing juvenile survivalbil
 
 That being said 2 data points that are interesting to compare are the case where the survival rates are doubled in juveniles or adults. Not only do we see that doubling the survival rate of the juveniles has the highest rescue probability, the 6 highest rescue probabilities all occur at the top end of the mutated survival rates (Rescue probabilities of 0.754, 0.716, 0.713, 0.693, 0.640). One conclusion from these results could be that helping preserve the juvenile population to allow for a mutation to arise would make more sense from a conservation perspective, as that mutation (if strong enough) would have a higher probability of rescuing the population.
 
-A very interesting data point is the final data point in the on_adults graph. This data point has a mutated survival rate double that of the WT and since our WT population has an adult survival rate of 0.5 this means in this mutated population the adult survival rate is 1.0 meaning ALL adults survive to become adults again. It is interesting to see that despite this case the rescue probability still only lies around 0.625 so 60% of the chance to be rescued under these conditions. As the 100% survival rate is biologically rather unrealistic we can look at 1 data point before that, where the adult survival rate lies at 0.975. Under these simulated parameters the population "only" has rescue probability of around 0.619 again around that 60% mark. These data points are interesting from a conservation perspective.
+An interesting data point in fig 1 is the point with the highest mutant adults survival rate. This data point has a mutated survival rate double that of the WT and since our WT population has an adult survival rate of 0.5 this means in this mutated population the adult survival rate is 1.0 meaning ALL adults survive to become adults again. It is interesting to see that despite this case the rescue probability still only lies around 0.625 so 60% of the chance to be rescued under these conditions. As the 100% survival rate is biologically rather unrealistic we can look at 1 data point before that, where the adult survival rate lies at 0.975. Under these simulated parameters the population "only" has rescue probability of around 0.619 again around that 60% mark. These data points are interesting from a conservation perspective.
 
 Imagine a hypothetical scenario based on our simulations. If you had a hypothetical population where a mutant adult has been introduced which has a survival rate of 0.975 to survive. You as a conervationist are using the survival rates of adults as a measure to deem if a population can be considered rescued or not. According to our model you would observe the vast majority of your Adult population surviving and may be tempted to not bother with any consevation methods that would aid either the juveniles sruvival rates or the reproduciton of the adults. In the case where you would maybe still have the resources to keep aiding the population you may decide not to use them as the metric you use to deem a population stable is simply the survival rates of the adults, but in the long run there is still a 40% chance that this population may still go extinct. It would therefore still be important if you had the resources to consider aiding other parts of the population to increase the chances of survival even more.
 
