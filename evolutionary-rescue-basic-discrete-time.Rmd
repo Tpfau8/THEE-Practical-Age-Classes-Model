@@ -35,7 +35,7 @@ We model a haploid population with two distinct life stages: juveniles and adult
 The model relies on the following parameters and variables:
 
 | Parameter / Variable | Description |
-|:---|:---|
+|:-----------------------------------|:-----------------------------------|
 | `N_j0` / `N_a0` | Initial population size of wild-type juveniles / adults |
 | `N_j0M` / `N_a0M` | Initial population size of mutant juveniles / adults |
 | `R_a` / `R_aM` | Reproduction rate (offspring per individual) of wild-type / mutant adults |
@@ -56,6 +56,29 @@ set.seed(123)
 ## Simulating a Single Generation
 
 The following code chunk defines the function to simulate a single generation of the population. It calculates the newly mutated number of juveniles as the number adults times the reproduction rate and mutation rate. The number of WT juveniles is calculated by multiplying the number of adults in the previous generation with their reproduction and substracting the number of newly mutated juveniles. Also the new number of both mutant and WT adults is calculated by adding the number of adults / juveniles of the previous generation which are both multiplied by their corresponding survival rates. Due to an error occuring because some values were negative we put the max() at all places to avoid this, even if it may be unnecessary.
+
+# simulation with rbinom for survival
+
+```{r}
+# Simulate WT-Population without any mutations and stochasticity
+simulate_one_gen <- function(N_j0, N_a0, N_j0M, N_a0M, R_a, R_aM, S_j, S_jM, S_a, S_aM, mu){
+  
+  New_jtM <- rpois(1, N_a0 * mu * R_a) # Calculate new mutant juveniles
+  
+  N_jt <- rpois(1, R_a * N_a0 * (1 - mu)) # Calculate number of WT juveniles
+  
+  N_at <- rbinom(1, N_j0, S_j) + rbinom(1, N_a0, S_a) # Calculate number of WT adults
+  
+  N_jtM <- rpois(1, N_a0M * R_aM) + New_jtM # Calculate number of total mutant juveniles
+  
+  N_atM <- rbinom(1, N_j0M, S_jM) + rbinom(1, N_a0M, S_aM) # Calculate number of mutant adults
+  
+  # return the number of individuals for each combination of age class and haplotype
+  return(c(N_jt, N_at, N_jtM, N_atM)) 
+}
+```
+
+# simulation with rpois for survival
 
 ```{r}
 # Simulate WT-Population without any mutations and stochasticity
@@ -83,6 +106,48 @@ simulate_one_gen <- function(N_j0, N_a0,N_j0M, N_a0M, R_a, R_aM, S_j, S_jM, S_a,
 ## Simulate a population trajectory
 
 To track the population over time until it either goes extinct or undergoes evolutionary rescue, we loop the single-generation function. This chunk defines the trajectory function and sets a break condition to stop the simulation early if the population recovers (exceeds some multiple of the initial size) or goes completely extinct.
+
+### More efficient version
+
+```{r}
+# define function to simulate population trajectory
+simulate_pop <- function(N_j0, N_a0, N_j0M, N_a0M, R_a, R_aM, S_j, S_jM, S_a, S_aM, mu, t_max) {
+  
+  # Pre-allocate matrix for all generations (max t_max + 1 rows) + vector for current generation
+  pop_vector <- matrix(NA, nrow = t_max + 1, ncol = 4)
+  pop_vector[1, ] <- c(N_j0, N_a0, N_j0M, N_a0M)
+  pop_new <- c(N_j0, N_a0, N_j0M, N_a0M)
+  
+  # track the last filled row in case the simulation breaks early
+  last_row <- 1
+  
+  # run the simulation until generation t_max (rows 2 to t_max + 1 correspond to generations 1 to t_max)
+  for (i in 2:(t_max + 1)) { 
+    
+    # define pop_new as the output of simulate_one_gen with the number of individuals from the generation before
+    pop_new <- simulate_one_gen(pop_new[1], pop_new[2], pop_new[3], pop_new[4], R_a, R_aM, S_j, S_jM, S_a, S_aM, mu)
+    
+    # write the new numbers of individuals directly into row i (no rbind copying)
+    pop_vector[i, ] <- pop_new
+    last_row <- i
+    
+    # condition to stop the simulation before t_max: either the population exceeds 3 times the original population size, or it goes extinct
+    if ((pop_new[1] + pop_new[2] + pop_new[3] + pop_new[4] >= 3 * (N_j0 + N_a0 + N_j0M + N_a0M)) | (pop_new[1] + pop_new[2] + pop_new[3] + pop_new[4] == 0)) break
+  }
+  
+  # trim unused NA rows if the loop ended before t_max
+  pop_vector <- pop_vector[1:last_row, , drop = FALSE]
+  
+  # add row and column names
+  colnames(pop_vector) <- c("AC1", "AC2", "AC1M", "AC2M")
+  rownames(pop_vector) <- 0:(last_row - 1)
+  
+  # in the end we want the population trajectory, which is in "pop_vector"
+  return(pop_vector)
+}
+```
+
+### Old version
 
 ```{r}
 # define function to simulate population trajectory
@@ -524,7 +589,7 @@ The isoclines help us with this conclusion as all the rectangles along an isocli
 - points still to be discussed
 
   is there more "high rescue prob" squares in one of the axis? what does this say about our model? what could changing the model do / adding more age classes. more of a discussion on what could be done in the future.
-  
+
 ### **points still to be added to discussion**
 
 - CLEAR QUESTION –\> ANSWER. at the moment the discussion is more general ideas not yet answering our question. We would like to do this together and have yet to have time to do this
