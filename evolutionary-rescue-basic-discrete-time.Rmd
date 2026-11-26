@@ -57,7 +57,7 @@ set.seed(123)
 
 The following code chunk defines the function to simulate a single generation of the population. It calculates the newly mutated number of juveniles as the number adults times the reproduction rate and mutation rate. The number of WT juveniles is calculated by multiplying the number of adults in the previous generation with their reproduction and substracting the number of newly mutated juveniles. Also the new number of both mutant and WT adults is calculated by adding the number of adults / juveniles of the previous generation which are both multiplied by their corresponding survival rates. Due to an error occuring because some values were negative we put the max() at all places to avoid this, even if it may be unnecessary.
 
-# simulation with rbinom for survival
+### simulation with rbinom for survival
 
 ```{r}
 # Simulate WT-Population without any mutations and stochasticity
@@ -78,7 +78,7 @@ simulate_one_gen <- function(N_j0, N_a0, N_j0M, N_a0M, R_a, R_aM, S_j, S_jM, S_a
 }
 ```
 
-# simulation with rpois for survival
+### simulation with rpois for survival
 
 ```{r}
 # Simulate WT-Population without any mutations and stochasticity
@@ -298,7 +298,7 @@ t_max <- 1000
 
 
 # Simulation repetitions
-no_replicates <- 1000
+no_replicates <- 10000
 
 #data table initializing
 data_table <- c()
@@ -544,6 +544,8 @@ ggplot(heatmap_df, aes(x = Current_R, y = Current_S_Adults)) +
   ) +
   theme_minimal() +
   theme(panel.grid = element_blank())
+
+
 ```
 
 To help visualize the comparison of mutant survival rates and mutant reproduction rates we use a heatmap. The X axis shows increasing reproduction rates from left to right. the Y axis shows increasing Survival rates of both juvenile and wild type individuals.
@@ -553,6 +555,156 @@ The gradient shows the rescue probability for the whole population. The lighter 
 We See a gradual increase when moving along both axis. The color gradient seems more patchy in the top right corner compared to the bottom left corner.
 
 The 2 dashed lines are growth isoclines showing the absolute growth rate of the population when using the combination or reproduction rates and survival rates. All fields that are on these isoclines have the same total growth rate. The isocline marked in a cyan color is the threshold where the growth rate is 1.
+
+### Seeing for one value of lambda if the rescue probability is constant for different reproduction- / survival rates
+
+#### Create a new table to then plot
+
+```{r}
+# Define function to simulate evolutionary rescue along a constant-lambda isocline
+# moving from a pure reproduction increase (left) to a pure joint survival increase (right)
+simulate_isocline <- function(target_lambda,
+                              n_steps = 11,
+                              no_replicates = 1000,
+                              N_j0 = 50, N_a0 = 50, N_j0M = 0, N_a0M = 0,
+                              R_a = 2, S_j = 0.2, S_a = 0.5,
+                              mu = 0.01, t_max = 1000) {
+  
+  # Calculate baseline wild-type growth rate (dominant eigenvalue of WT Leslie matrix)
+  lambda_WT <- (S_a + sqrt(S_a^2 + 4 * R_a * S_j)) / 2
+  
+  # Stop with an informative error if target_lambda is not above the wild-type growth rate
+  if (target_lambda <= lambda_WT) {
+    stop("target_lambda must be greater than the wild-type growth rate (", round(lambda_WT, 3), ").")
+  }
+  
+  # Solve analytically for the joint survival multiplier reaching target_lambda at baseline reproduction (R_aM = R_a)
+  max_surv_mult <- (target_lambda^2) / (target_lambda * S_a + R_a * S_j)
+  
+  # Cap survival multiplier so mutant adult and juvenile survival stay <= 1.0 (required for rbinom)
+  surv_cap <- min(1 / S_a, 1 / S_j)
+  if (max_surv_mult > surv_cap) {
+    warning("target_lambda requires survival > 1 at baseline reproduction; capping survival multiplier at ", round(surv_cap, 3))
+    max_surv_mult <- surv_cap
+  }
+  
+  # Create evenly spaced survival multipliers from 1 (pure reproduction boost) to max_surv_mult (pure survival boost)
+  surv_mult_seq <- seq(1, max_surv_mult, length.out = n_steps)
+  
+  # Pre-allocate the summary data frame formatted directly for plotting
+  isocline_df <- data.frame(
+    target_lambda       = target_lambda,
+    surv_multiplier     = surv_mult_seq,
+    repro_multiplier    = NA_real_,
+    Current_R           = NA_real_,
+    Current_S_Adults    = NA_real_,
+    Current_S_Juveniles = NA_real_,
+    lambda_check        = NA_real_,
+    rescue_prob         = NA_real_,
+    ci_low              = NA_real_,
+    ci_high             = NA_real_
+  )
+  
+  # Loop through each parameter combination along the constant-lambda isocline
+  for (step in seq_len(n_steps)) {
+    
+    # Calculate mutant adult and juvenile survival rates for the current survival multiplier
+    surv_val     <- surv_mult_seq[step]
+    current_S_aM <- S_a * surv_val
+    current_S_jM <- S_j * surv_val
+    
+    # Solve the characteristic equation for the exact mutant reproduction rate giving target_lambda
+    current_R_aM <- (target_lambda^2 - current_S_aM * target_lambda) / current_S_jM
+    repro_val    <- current_R_aM / R_a
+    
+    # Compute mutant lambda from the resulting rates as a sanity check
+    lambda_check <- (current_S_aM + sqrt(current_S_aM^2 + 4 * current_R_aM * current_S_jM)) / 2
+    
+    # Initialize counter for rescued replicate runs
+    rescued_count <- 0
+    
+    # Run stochastic replicates for this exact parameter combination
+    for (rep in seq_len(no_replicates)) {
+      
+      # Simulate one population trajectory
+      one_run <- simulate_pop(N_j0, N_a0, N_j0M, N_a0M,
+                              R_a, current_R_aM,
+                              S_j, current_S_jM,
+                              S_a, current_S_aM,
+                              mu, t_max)
+      
+      # Sum all four age/genotype columns to get total population size in every generation
+      total_size <- rowSums(one_run)
+      
+      # Score replicate as rescued if minimum population size does not drop to zero
+      if (min(total_size) != 0) {
+        rescued_count <- rescued_count + 1
+      }
+    }
+    
+    # Compute exact 95% binomial confidence interval for the empirical rescue probability
+    ci <- binom.test(rescued_count, no_replicates)$conf.int
+    
+    # Write summarized values into row 'step' of the plotting data frame
+    isocline_df$repro_multiplier[step]    <- repro_val
+    isocline_df$Current_R[step]           <- current_R_aM
+    isocline_df$Current_S_Adults[step]    <- current_S_aM
+    isocline_df$Current_S_Juveniles[step] <- current_S_jM
+    isocline_df$lambda_check[step]        <- lambda_check
+    isocline_df$rescue_prob[step]         <- rescued_count / no_replicates
+    isocline_df$ci_low[step]              <- ci[1]
+    isocline_df$ci_high[step]             <- ci[2]
+  }
+  
+  # Return the plot-ready data frame
+  return(isocline_df)
+}
+
+# Run the simulation along the lambda = 1.05 isocline (lies completely inside your heatmap range)
+# You can also test higher values such as target_lambda = 1.10 or 1.15
+isocline_df <- simulate_isocline(target_lambda = 1.05, n_steps = 11, no_replicates = 10000)
+
+```
+
+#### Do the plots
+
+```{r}
+library(ggplot2)
+
+# Select up to 6 evenly spaced points from isocline_df for clean, non-overlapping x-axis labels
+tick_idx    <- unique(round(seq(1, nrow(isocline_df), length.out = min(6, nrow(isocline_df)))))
+tick_breaks <- isocline_df$surv_multiplier[tick_idx]
+tick_labels <- sprintf("S: %.2fx\nR: %.2f",
+                       isocline_df$surv_multiplier[tick_idx],
+                       isocline_df$Current_R[tick_idx])
+
+# Scale error-bar cap width proportionally to the x-axis span (works for any target_lambda)
+err_width <- diff(range(isocline_df$surv_multiplier)) * 0.03
+
+# Extract target lambda value for the plot title
+lambda_val <- isocline_df$target_lambda[1]
+
+# Build the constant-lambda trade-off plot
+ggplot(isocline_df, aes(x = surv_multiplier, y = rescue_prob)) +
+  # Draw line connecting empirical rescue probabilities across the isocline
+  geom_line(color = "steelblue", linewidth = 0.9) +
+  # Add exact 95% binomial confidence intervals
+  geom_errorbar(aes(ymin = ci_low, ymax = ci_high), width = err_width, color = "steelblue", linewidth = 0.7) +
+  # Add points for each simulated parameter combination
+  geom_point(color = "navy", size = 2.8) +
+  # Label x-axis ticks with paired survival multipliers and mutant reproduction rates
+  scale_x_continuous(breaks = tick_breaks, labels = tick_labels) +
+  # Keep y-axis on the full probability scale (0 to 1)
+  # Manually zoom y-axis to a specific range without dropping out-of-range error bars
+  coord_cartesian(ylim = c(0.175, 0.5)) +
+  labs(
+    title    = bquote("Evolutionary Rescue Along a Constant Growth-Rate Isocline (" * lambda[mut] == .(lambda_val) * ")"),
+    subtitle = "Pure reproduction increase (left) to pure joint survival increase (right) | Error bars: 95% binomial CI",
+    x        = "Parameter Combination Along Isocline (Survival Multiplier & Mutant Reproduction Rate)",
+    y        = "Rescue Probability"
+  ) +
+  theme_minimal(base_size = 12)
+```
 
 # Discussion
 
