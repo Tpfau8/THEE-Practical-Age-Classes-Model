@@ -477,7 +477,7 @@ We then construct a heatmap of rescue probabilities overlaid with analytical gro
 # do the plots for the analysis of changed R vs.changed S. Heat Map
 library(ggplot2)
 
-summary_table <- read.csv("Data/summary_table.csv")
+#summary_table <- read.csv("Data/summary_table.csv")
 
 # 1. Format the data frame 
 # (Assuming your table now has these 5 columns based on your partner's updates)
@@ -661,8 +661,49 @@ simulate_isocline <- function(target_lambda,
 }
 
 # Run the simulation along the lambda = 1.05 isocline (lies completely inside your heatmap range)
-# You can also test higher values such as target_lambda = 1.10 or 1.15
-isocline_df <- simulate_isocline(target_lambda = 1.05, n_steps = 11, no_replicates = 10000)
+
+# run for lambdas from 1.00 - 2.00 with mutation rate 0.1
+
+isocline_df_1.00_mut_0.1 <- simulate_isocline(target_lambda = 1.00, n_steps = 11, no_replicates = 1000, mu = 0.1)
+isocline_df_1.02_mut_0.1 <- simulate_isocline(target_lambda = 1.02, n_steps = 11, no_replicates = 1000, mu = 0.1)
+isocline_df_1.05_mut_0.1 <- simulate_isocline(target_lambda = 1.05, n_steps = 11, no_replicates = 1000, mu = 0.1)
+isocline_df_1.10_mut_0.1 <- simulate_isocline(target_lambda = 1.10, n_steps = 11, no_replicates = 1000, mu = 0.1)
+isocline_df_1.15_mut_0.1 <- simulate_isocline(target_lambda = 1.15, n_steps = 11, no_replicates = 1000, mu = 0.1)
+isocline_df_1.20_mut_0.1 <- simulate_isocline(target_lambda = 1.20, n_steps = 11, no_replicates = 1000, mu = 0.1)
+isocline_df_1.25_mut_0.1 <- simulate_isocline(target_lambda = 1.25, n_steps = 11, no_replicates = 1000, mu = 0.1)
+isocline_df_1.30_mut_0.1 <- simulate_isocline(target_lambda = 1.30, n_steps = 11, no_replicates = 1000, mu = 0.1)
+isocline_df_1.40_mut_0.1 <- simulate_isocline(target_lambda = 1.40, n_steps = 11, no_replicates = 1000, mu = 0.1)
+isocline_df_1.50_mut_0.1 <- simulate_isocline(target_lambda = 1.50, n_steps = 11, no_replicates = 1000, mu = 0.1)
+isocline_df_2.00_mut_0.1 <- simulate_isocline(target_lambda = 2.00, n_steps = 11, no_replicates = 1000, mu = 0.1)
+
+# run for lambdas from 1.00 - 2.00 with mutation rate 0.01
+
+isocline_df_1.00_mut_0.01 <- simulate_isocline(target_lambda = 1.00, n_steps = 11, no_replicates = 1000, mu = 0.01)
+isocline_df_1.02_mut_0.01 <- simulate_isocline(target_lambda = 1.02, n_steps = 11, no_replicates = 1000, mu = 0.01)
+isocline_df_1.05_mut_0.01 <- simulate_isocline(target_lambda = 1.05, n_steps = 11, no_replicates = 1000, mu = 0.01)
+isocline_df_1.10_mut_0.01 <- simulate_isocline(target_lambda = 1.10, n_steps = 11, no_replicates = 1000, mu = 0.01)
+isocline_df_1.15_mut_0.01 <- simulate_isocline(target_lambda = 1.15, n_steps = 11, no_replicates = 1000, mu = 0.01)
+isocline_df_1.20_mut_0.01 <- simulate_isocline(target_lambda = 1.20, n_steps = 11, no_replicates = 1000, mu = 0.01)
+isocline_df_1.25_mut_0.01 <- simulate_isocline(target_lambda = 1.25, n_steps = 11, no_replicates = 1000, mu = 0.01)
+isocline_df_1.30_mut_0.01 <- simulate_isocline(target_lambda = 1.30, n_steps = 11, no_replicates = 1000, mu = 0.01)
+isocline_df_1.40_mut_0.01 <- simulate_isocline(target_lambda = 1.40, n_steps = 11, no_replicates = 1000, mu = 0.01)
+isocline_df_1.50_mut_0.01 <- simulate_isocline(target_lambda = 1.50, n_steps = 11, no_replicates = 1000, mu = 0.01)
+isocline_df_2.00_mut_0.01 <- simulate_isocline(target_lambda = 2.00, n_steps = 11, no_replicates = 1000, mu = 0.01)
+
+
+# run for lambdas from 1.00 - 2.00 with mutation rate 0.01
+
+isocline_df_1.00_mut_0.001 <- simulate_isocline(target_lambda = 1.00, n_steps = 11, no_replicates = 1000, mu = 0.001)
+isocline_df_1.02_mut_0.001 <- simulate_isocline(target_lambda = 1.02, n_steps = 11, no_replicates = 1000, mu = 0.001)
+isocline_df_1.05_mut_0.001 <- simulate_isocline(target_lambda = 1.05, n_steps = 11, no_replicates = 1000, mu = 0.001)
+isocline_df_1.10_mut_0.001 <- simulate_isocline(target_lambda = 1.10, n_steps = 11, no_replicates = 1000, mu = 0.001)
+isocline_df_1.15_mut_0.001 <- simulate_isocline(target_lambda = 1.15, n_steps = 11, no_replicates = 1000, mu = 0.001)
+isocline_df_1.20_mut_0.001 <- simulate_isocline(target_lambda = 1.20, n_steps = 11, no_replicates = 1000, mu = 0.001)
+isocline_df_1.25_mut_0.001 <- simulate_isocline(target_lambda = 1.25, n_steps = 11, no_replicates = 1000, mu = 0.001)
+isocline_df_1.30_mut_0.001 <- simulate_isocline(target_lambda = 1.30, n_steps = 11, no_replicates = 1000, mu = 0.001)
+isocline_df_1.40_mut_0.001 <- simulate_isocline(target_lambda = 1.40, n_steps = 11, no_replicates = 1000, mu = 0.001)
+isocline_df_1.50_mut_0.001 <- simulate_isocline(target_lambda = 1.50, n_steps = 11, no_replicates = 1000, mu = 0.001)
+isocline_df_2.00_mut_0.001 <- simulate_isocline(target_lambda = 2.00, n_steps = 11, no_replicates = 1000, mu = 0.001)
 
 ```
 
@@ -670,6 +711,8 @@ isocline_df <- simulate_isocline(target_lambda = 1.05, n_steps = 11, no_replicat
 
 ```{r}
 library(ggplot2)
+
+isocline_df <- isocline_df_1.40_mut_0.01
 
 # Select up to 6 evenly spaced points from isocline_df for clean, non-overlapping x-axis labels
 tick_idx    <- unique(round(seq(1, nrow(isocline_df), length.out = min(6, nrow(isocline_df)))))
@@ -696,7 +739,7 @@ ggplot(isocline_df, aes(x = surv_multiplier, y = rescue_prob)) +
   scale_x_continuous(breaks = tick_breaks, labels = tick_labels) +
   # Keep y-axis on the full probability scale (0 to 1)
   # Manually zoom y-axis to a specific range without dropping out-of-range error bars
-  coord_cartesian(ylim = c(0.175, 0.5)) +
+  coord_cartesian(ylim = c(0, 1)) +
   labs(
     title    = bquote("Evolutionary Rescue Along a Constant Growth-Rate Isocline (" * lambda[mut] == .(lambda_val) * ")"),
     subtitle = "Pure reproduction increase (left) to pure joint survival increase (right) | Error bars: 95% binomial CI",
