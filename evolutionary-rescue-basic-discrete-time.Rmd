@@ -691,7 +691,7 @@ isocline_df_1.50_mut_0.01 <- simulate_isocline(target_lambda = 1.50, n_steps = 1
 isocline_df_2.00_mut_0.01 <- simulate_isocline(target_lambda = 2.00, n_steps = 11, no_replicates = 1000, mu = 0.01)
 
 
-# run for lambdas from 1.00 - 2.00 with mutation rate 0.01
+# run for lambdas from 1.00 - 2.00 with mutation rate 0.001
 
 isocline_df_1.00_mut_0.001 <- simulate_isocline(target_lambda = 1.00, n_steps = 11, no_replicates = 1000, mu = 0.001)
 isocline_df_1.02_mut_0.001 <- simulate_isocline(target_lambda = 1.02, n_steps = 11, no_replicates = 1000, mu = 0.001)
@@ -704,6 +704,20 @@ isocline_df_1.30_mut_0.001 <- simulate_isocline(target_lambda = 1.30, n_steps = 
 isocline_df_1.40_mut_0.001 <- simulate_isocline(target_lambda = 1.40, n_steps = 11, no_replicates = 1000, mu = 0.001)
 isocline_df_1.50_mut_0.001 <- simulate_isocline(target_lambda = 1.50, n_steps = 11, no_replicates = 1000, mu = 0.001)
 isocline_df_2.00_mut_0.001 <- simulate_isocline(target_lambda = 2.00, n_steps = 11, no_replicates = 1000, mu = 0.001)
+
+# run for lambdas from 1.00 - 2.00 with mutation rate 0.0001
+
+isocline_df_1.00_mut_0.0001 <- simulate_isocline(target_lambda = 1.00, n_steps = 11, no_replicates = 1000, mu = 0.0001)
+isocline_df_1.02_mut_0.0001 <- simulate_isocline(target_lambda = 1.02, n_steps = 11, no_replicates = 1000, mu = 0.0001)
+isocline_df_1.05_mut_0.0001 <- simulate_isocline(target_lambda = 1.05, n_steps = 11, no_replicates = 1000, mu = 0.0001)
+isocline_df_1.10_mut_0.0001 <- simulate_isocline(target_lambda = 1.10, n_steps = 11, no_replicates = 1000, mu = 0.0001)
+isocline_df_1.15_mut_0.0001 <- simulate_isocline(target_lambda = 1.15, n_steps = 11, no_replicates = 1000, mu = 0.0001)
+isocline_df_1.20_mut_0.0001 <- simulate_isocline(target_lambda = 1.20, n_steps = 11, no_replicates = 1000, mu = 0.0001)
+isocline_df_1.25_mut_0.0001 <- simulate_isocline(target_lambda = 1.25, n_steps = 11, no_replicates = 1000, mu = 0.0001)
+isocline_df_1.30_mut_0.0001 <- simulate_isocline(target_lambda = 1.30, n_steps = 11, no_replicates = 1000, mu = 0.0001)
+isocline_df_1.40_mut_0.0001 <- simulate_isocline(target_lambda = 1.40, n_steps = 11, no_replicates = 1000, mu = 0.0001)
+isocline_df_1.50_mut_0.0001 <- simulate_isocline(target_lambda = 1.50, n_steps = 11, no_replicates = 1000, mu = 0.0001)
+isocline_df_2.00_mut_0.0001 <- simulate_isocline(target_lambda = 2.00, n_steps = 11, no_replicates = 1000, mu = 0.0001)
 
 ```
 
@@ -747,6 +761,337 @@ ggplot(isocline_df, aes(x = surv_multiplier, y = rescue_prob)) +
     y        = "Rescue Probability"
   ) +
   theme_minimal(base_size = 12)
+```
+
+#### new version of plotting-chunk
+
+```{r}
+library(ggplot2)
+library(dplyr)
+
+# ==============================================================================
+# 1. DEFINE YOUR FIGURES HERE
+# - Each entry in `figure_groups` produces 1 figure (add or remove entries freely).
+# - Leave an entry unnamed for an AUTOMATIC title & subtitle from the data-frame names,
+#   OR give it a name (e.g., "My Custom Title" = c(...)) to override the title yourself.
+# ==============================================================================
+figure_groups <- list(
+  
+  # Figure 1 (automatic title -> detects mu = 0.1)
+  c("isocline_df_1.00_mut_0.01", "isocline_df_1.05_mut_0.01", "isocline_df_1.25_mut_0.01", "isocline_df_1.50_mut_0.01")
+  #,
+  
+  # Figure 2 (automatic title -> detects mu = 0.01)
+  #c("isocline_df_1.00_mut_0.01", "isocline_df_1.05_mut_0.01", "isocline_df_1.25_mut_0.01", "isocline_df_1.50_mut_0.01"),
+  
+  # Figure 3 (automatic title -> detects mu = 0.001)
+  #c("isocline_df_1.00_mut_0.001", "isocline_df_1.05_mut_0.001", "isocline_df_1.25_mut_0.001", "isocline_df_1.50_mut_0.001")
+)
+
+# Set y-axis limits for all plots (use c(0, 1) for full scale, or zoom in e.g. c(0.2, 0.9))
+y_limits <- c(0, 1)
+
+# Clean, colorblind-friendly scientific palette (supports up to 8 curves per plot)
+scientific_palette <- c("#1B2A4A", "#0D9488", "#D97706", "#DC2626", "#7C3AED", "#2563EB", "#059669", "#DB2777")
+
+# ==============================================================================
+# 2. AUTOMATICALLY BUILD AND DISPLAY ALL DEFINED FIGURES
+# ==============================================================================
+plot_list <- vector("list", length(figure_groups))
+fig_names <- names(figure_groups)
+
+for (fig_i in seq_along(figure_groups)) {
+  
+  df_names <- figure_groups[[fig_i]]
+  
+  # Check that every requested data frame exists in the environment
+  missing_dfs <- df_names[!sapply(df_names, exists)]
+  if (length(missing_dfs) > 0) {
+    stop("Could not find data frame(s): ", paste(missing_dfs, collapse = ", "))
+  }
+  
+  # Load and combine all data frames assigned to this figure
+  combined_df <- bind_rows(lapply(df_names, function(nm) {
+    df <- get(nm)
+    
+    # Extract mutation rate from object name (everything after "_mut_")
+    mu_str <- if (grepl("_mut_", nm)) sub(".*_mut_", "", nm) else "?"
+    
+    # Scale x-axis from 0 (pure reproduction boost) to 1 (pure joint survival boost)
+    s_min <- min(df$surv_multiplier, na.rm = TRUE)
+    s_max <- max(df$surv_multiplier, na.rm = TRUE)
+    
+    df %>%
+      mutate(
+        source_name  = nm,
+        mu_label     = mu_str,
+        rel_position = if (s_max > s_min) (surv_multiplier - s_min) / (s_max - s_min) else 0
+      )
+  }))
+  
+  # Check if all curves in this figure share a single mutation rate
+  unique_mus <- unique(combined_df$mu_label)
+  single_mu  <- (length(unique_mus) == 1 && unique_mus[1] != "?")
+  
+  # Build clean legend labels (show only lambda if mu is shared; show both if mu varies)
+  if (single_mu) {
+    combined_df <- combined_df %>%
+      mutate(curve_label = paste0("λ = ", sprintf("%.2f", target_lambda)))
+    legend_title <- expression("Mutant " * lambda[mut])
+  } else {
+    combined_df <- combined_df %>%
+      mutate(curve_label = paste0("λ = ", sprintf("%.2f", target_lambda), " (μ = ", mu_label, ")"))
+    legend_title <- "Isocline & μ"
+  }
+  
+  # Preserve the exact order in which you listed the data frames
+  ordered_levels <- unique(combined_df$curve_label)
+  combined_df$curve_label <- factor(combined_df$curve_label, levels = ordered_levels)
+  
+  # Apply a tiny, exact horizontal offset per curve so error bars never overlap
+  # AND every error bar keeps its full, crisp horizontal cap width (no position_dodge squishing)
+  n_curves <- length(ordered_levels)
+  combined_df <- combined_df %>%
+    mutate(
+      curve_idx = as.numeric(curve_label),
+      x_dodged  = rel_position + (curve_idx - (n_curves + 1) / 2) * 0.012
+    )
+  
+  # Determine plot title: use your custom list name if provided, otherwise generate automatically
+  custom_title <- if (!is.null(fig_names) && nzchar(fig_names[fig_i])) fig_names[fig_i] else NULL
+  
+  if (!is.null(custom_title)) {
+    plot_title <- custom_title
+  } else if (single_mu) {
+    plot_title <- paste0("Evolutionary Rescue Along Constant-λ Isoclines (μ = ", unique_mus[1], ")")
+  } else {
+    plot_title <- paste0("Evolutionary Rescue Along Constant-λ Isoclines (Figure ", fig_i, ")")
+  }
+  
+  # Automatically list the plotted lambda values in the subtitle
+  lambda_list_str <- paste(sprintf("%.2f", unique(combined_df$target_lambda)), collapse = ", ")
+  plot_subtitle <- paste0("Pure reproduction boost (0) to pure survival boost (1) | Error bars: 95% binomial CI")
+  
+  # Construct the polished ggplot
+  p <- ggplot(combined_df, aes(x = x_dodged, y = rescue_prob, color = curve_label, group = curve_label)) +
+    # Connecting line
+    geom_line(linewidth = 0.95, alpha = 0.9) +
+    # Crisp 95% binomial confidence intervals with full-width horizontal caps
+    geom_errorbar(aes(ymin = ci_low, ymax = ci_high), width = 0.032, linewidth = 0.75, alpha = 0.9) +
+    # Points drawn slightly smaller than cap width so caps stay clearly visible
+    geom_point(size = 2.4) +
+    scale_color_manual(values = scientific_palette[seq_len(n_curves)]) +
+    scale_x_continuous(
+      breaks = c(0, 0.5, 1),
+      labels = c("0.0\n(Pure R boost)", "0.5\n(50/50 trade-off)", "1.0\n(Pure S boost)")
+    ) +
+    coord_cartesian(xlim = c(-0.06, 1.06), ylim = y_limits) +
+    labs(
+      title    = plot_title,
+      subtitle = plot_subtitle,
+      x        = "Relative Position Along Isocline",
+      y        = "Rescue Probability",
+      color    = legend_title
+    ) +
+    theme_minimal(base_size = 13) +
+    theme(
+      plot.title         = element_text(face = "bold", color = "#1B2A4A", size = 14.5),
+      plot.subtitle      = element_text(color = "#475569", size = 11),
+      axis.title         = element_text(face = "bold", color = "#1E293B"),
+      legend.title       = element_text(face = "bold", color = "#1E293B"),
+      panel.grid.minor   = element_blank(),
+      panel.grid.major.x = element_blank(),
+      panel.grid.major.y = element_line(color = "#E2E8F0", linewidth = 0.5)
+    )
+  
+  # Store and print the figure
+  plot_list[[fig_i]] <- p
+  print(p)
+  
+  # Optional: save crisp 300-dpi PNGs directly for PowerPoint
+  # ggsave(sprintf("Plots/isocline_fig_%d.png", fig_i), plot = p, width = 8, height = 5, dpi = 300)
+}
+```
+
+#### goated plots
+
+```{r}
+# Install patchwork once if not yet installed: install.packages("patchwork")
+library(ggplot2)
+library(dplyr)
+library(patchwork)
+
+# ==============================================================================
+# 1. DEFINE YOUR PANELS, SHARED TITLES, AND GRID LAYOUT HERE
+# ==============================================================================
+main_title    <- "Evolutionary Rescue Along Constant-λ Isoclines"
+main_subtitle <- "Pure reproduction boost (0) to pure joint survival boost (1) | Error bars: 95% binomial CI"
+
+# Number of columns in the combined grid (e.g., 2 gives a 2x2 grid for 4 panels; 3 gives a 1x3 row)
+n_cols <- 2
+
+# Set y-axis limits for all panels (use c(0, 1) for full scale, or zoom in e.g. c(0.2, 0.9))
+y_limits <- c(0, 1)
+
+# Each entry in `figure_groups` becomes one panel in the combined figure.
+# Leave an entry unnamed for an AUTOMATIC panel header (e.g., "μ = 0.1"),
+# OR give it a name (e.g., "Custom Panel Header" = c(...)) to set the panel header yourself.
+figure_groups <- list(
+  
+  # Panel 1 (automatic header -> "μ = 0.1")
+  c("isocline_df_1.00_mut_0.01", "isocline_df_1.05_mut_0.01", "isocline_df_1.10_mut_0.01", "isocline_df_1.25_mut_0.01", "isocline_df_1.50_mut_0.01")
+  
+  #,
+  
+  # Panel 2 (automatic header -> "μ = 0.01")
+ # c("isocline_df_1.00_mut_0.01", "isocline_df_1.05_mut_0.01", "isocline_df_1.10_mut_0.01", "isocline_df_1.25_mut_0.01", "isocline_df_1.50_mut_0.01"),
+  
+  # Panel 3 (automatic header -> "μ = 0.001")
+ # c("isocline_df_1.00_mut_0.001", "isocline_df_1.05_mut_0.001", "isocline_df_1.10_mut_0.001", "isocline_df_1.25_mut_0.001", "isocline_df_1.50_mut_0.001")
+  
+  #,
+  
+  # Panel 4 (uncomment and insert your 4th mutation-rate data frames when ready)
+  #c("isocline_df_1.00_mut_0.0001", "isocline_df_1.05_mut_0.0001", "isocline_df_1.10_mut_0.0001", "isocline_df_1.25_mut_0.0001", "isocline_df_1.50_mut_0.0001")
+)
+
+# Colorblind-friendly scientific palette (supports up to 8 curves per panel)
+scientific_palette <- c("#1B2A4A", "#0D9488", "#D97706", "#DC2626", "#7C3AED", "#2563EB", "#059669", "#DB2777")
+
+# ==============================================================================
+# 2. BUILD EACH SUBPLOT AUTOMATICALLY
+# ==============================================================================
+plot_list <- vector("list", length(figure_groups))
+fig_names <- names(figure_groups)
+
+for (fig_i in seq_along(figure_groups)) {
+  
+  df_names <- figure_groups[[fig_i]]
+  
+  # Verify that all requested data frames exist before plotting
+  missing_dfs <- df_names[!sapply(df_names, exists)]
+  if (length(missing_dfs) > 0) {
+    stop("Could not find data frame(s): ", paste(missing_dfs, collapse = ", "))
+  }
+  
+  # Combine all data frames assigned to this panel and scale x-axis from 0 to 1
+  combined_df <- bind_rows(lapply(df_names, function(nm) {
+    df <- get(nm)
+    
+    # Extract mutation rate string from object name (everything after "_mut_")
+    mu_str <- if (grepl("_mut_", nm)) sub(".*_mut_", "", nm) else "?"
+    
+    # Compute relative trade-off position: 0 = pure reproduction boost, 1 = pure survival boost
+    s_min <- min(df$surv_multiplier, na.rm = TRUE)
+    s_max <- max(df$surv_multiplier, na.rm = TRUE)
+    
+    df %>%
+      mutate(
+        mu_label     = mu_str,
+        rel_position = if (s_max > s_min) (surv_multiplier - s_min) / (s_max - s_min) else 0
+      )
+  }))
+  
+  # Check whether all curves in this panel share the same mutation rate
+  unique_mus <- unique(combined_df$mu_label)
+  single_mu  <- (length(unique_mus) == 1 && unique_mus[1] != "?")
+  
+  # Build clean legend labels
+  if (single_mu) {
+    combined_df <- combined_df %>%
+      mutate(curve_label = paste0("λ = ", sprintf("%.2f", target_lambda)))
+    legend_title <- expression("Mutant " * lambda[mut])
+  } else {
+    combined_df <- combined_df %>%
+      mutate(curve_label = paste0("λ = ", sprintf("%.2f", target_lambda), " (μ = ", mu_label, ")"))
+    legend_title <- "Isocline & μ"
+  }
+  
+  # Preserve the exact curve order specified in `figure_groups`
+  ordered_levels <- unique(combined_df$curve_label)
+  combined_df$curve_label <- factor(combined_df$curve_label, levels = ordered_levels)
+  
+  # Apply a small, exact horizontal offset per curve so error-bar caps stay full-width and never overlap
+  n_curves <- length(ordered_levels)
+  combined_df <- combined_df %>%
+    mutate(
+      curve_idx = as.numeric(curve_label),
+      x_dodged  = rel_position + (curve_idx - (n_curves + 1) / 2) * 0.012
+    )
+  
+  # Set a compact header for this individual panel (custom name if given, otherwise automatic μ label)
+  custom_header <- if (!is.null(fig_names) && nzchar(fig_names[fig_i])) fig_names[fig_i] else NULL
+  
+  if (!is.null(custom_header)) {
+    panel_title <- custom_header
+  } else if (single_mu) {
+    panel_title <- paste0("μ = ", unique_mus[1])
+  } else {
+    panel_title <- paste0("Panel ", fig_i)
+  }
+  
+  # Create the subplot without repeating the main title or subtitle
+  plot_list[[fig_i]] <- ggplot(combined_df, aes(x = x_dodged, y = rescue_prob, color = curve_label, group = curve_label)) +
+    geom_line(linewidth = 0.9, alpha = 0.9) +
+    geom_errorbar(aes(ymin = ci_low, ymax = ci_high), width = 0.032, linewidth = 0.7, alpha = 0.9) +
+    geom_point(size = 2.2) +
+    scale_color_manual(values = scientific_palette[seq_len(n_curves)]) +
+    scale_x_continuous(
+      breaks = c(0, 0.5, 1),
+      labels = c("0.0\n(Pure R boost)", "0.5\n(50/50)", "1.0\n(Pure S boost)")
+    ) +
+    coord_cartesian(xlim = c(-0.06, 1.06), ylim = y_limits) +
+    labs(
+      title = panel_title,
+      x     = "Relative Position Along Isocline",
+      y     = "Rescue Probability",
+      color = legend_title
+    ) +
+    theme_minimal(base_size = 12) +
+    theme(
+      plot.title         = element_text(face = "bold", color = "#1B2A4A", size = 13, hjust = 0.5),
+      axis.title         = element_text(face = "bold", color = "#1E293B", size = 10.5),
+      legend.title       = element_text(face = "bold", color = "#1E293B"),
+      panel.grid.minor   = element_blank(),
+      panel.grid.major.x = element_blank(),
+      panel.grid.major.y = element_line(color = "#E2E8F0", linewidth = 0.5)
+    )
+}
+
+# ==============================================================================
+# 3. COMBINE ALL PANELS WITH ONE SHARED TITLE, SUBTITLE, AND LEGEND
+# ==============================================================================
+combined_plot <- wrap_plots(plot_list, ncol = n_cols, guides = "collect") +
+  plot_annotation(
+    title    = main_title,
+    subtitle = main_subtitle,
+    theme    = theme(
+      plot.title    = element_text(face = "bold", color = "#1B2A4A", size = 16),
+      plot.subtitle = element_text(color = "#475569", size = 11.5)
+    )
+  )
+
+# Display the combined multi-panel figure
+print(combined_plot)
+
+# Optional: save the combined 4-panel figure at high resolution for PowerPoint
+# ggsave("Plots/isocline_multi_panel.png", plot = combined_plot, width = 11, height = 7.5, dpi = 300)
+
+# Ensure the "plots" folder exists (case-sensitive in lowercase to match your folder name)
+if (!dir.exists("plots")) {
+  dir.create("plots")
+}
+
+# Save 2x2 multi-panel plot at 300 DPI sized for a 16:9 slide
+ggsave(
+  filename = file.path("plots", "walking_along_isoclines_r_vs_s.png"),
+  plot     = combined_plot,
+  width    = 11.5,
+  height   = 6.8,
+  units    = "in",
+  dpi      = 300,
+  bg       = "white"
+)
 ```
 
 # Discussion
