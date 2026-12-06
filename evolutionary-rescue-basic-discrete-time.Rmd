@@ -35,7 +35,7 @@ We model a haploid population with two distinct life stages: juveniles and adult
 The model relies on the following parameters and variables:
 
 | Parameter / Variable | Description |
-|:-----------------------------------|:-----------------------------------|
+|:---|:---|
 | `N_j0` / `N_a0` | Initial population size of wild-type juveniles / adults |
 | `N_j0M` / `N_a0M` | Initial population size of mutant juveniles / adults |
 | `R_a` / `R_aM` | Reproduction rate (offspring per individual) of wild-type / mutant adults |
@@ -43,6 +43,9 @@ The model relies on the following parameters and variables:
 | `S_a` / `S_aM` | Survival probability of wild-type / mutant adults |
 | `mu` | Mutation rate per generation |
 | `t_max` | Maximum number of generations to simulate |
+| `lambda` ($\lambda$) | Dominant eigenvalue of the Leslie projection matrix, representing the asymptotic population growth rate per generation |
+| `repro_val` | Multiplicative factor applied to wild-type adult reproduction ($R_{aM} = R_a \times \text{repro\_val}$) |
+| `surv_val` | Multiplicative factor applied simultaneously to wild-type juvenile and adult survival ($S_{jM} = S_j \times \text{surv\_val}$, $S_{aM} = S_a \times \text{surv\_val}$) |
 
 #### installing packages for plotting (currently put as comments for knitting)
 
@@ -121,8 +124,6 @@ simulate_pop <- function(N_j0, N_a0, N_j0M, N_a0M, R_a, R_aM, S_j, S_jM, S_a, S_
   return(pop_vector)
 }
 ```
-
-
 
 ## Comparing Juvenile vs. Adult Survival Rate Increase in Mutants
 
@@ -223,96 +224,129 @@ colnames(plot_table) <- c("rescue prob.","ac_s","S_absolute")
 
 ## Comparing Mutated Reproduction Rate vs. Mutated Survival Rate
 
-Mutations in nature can alter reproductive output, survival probabilities, or both simultaneously. To understand how these two life-history traits interact in driving rescue dynamics, we evaluate combinations of increased adult fecundity ($R_a \rightarrow R_{aM}$) and stage survival rates ($S_a \rightarrow S_{aM}$ and $S_j \rightarrow S_{jM}$).
+Mutations in nature can alter reproductive output, survival probabilities, or both traits simultaneously. To understand how these two life-history traits interact in driving evolutionary rescue, we evaluate combinations of increased adult reproduction ($R_a < R_{aM}$) and simultaneously increased stage survival ($S_j < S_{jM}$ and $S_a < S_{aM}$).
 
-We conduct a two-dimensional parameter sweep across reproduction multipliers (ranging from 1.0 to 1.5) and survival multipliers (ranging from 1.0 to 1.2 applied to both juvenile and adult baseline survival). For every combination on this grid, we perform 100 stochastic replicates and compute the empirical probability of evolutionary rescue.
+Because survival and reproduction affect population growth on different scales, we compare parameter combinations using the asymptotic per-generation growth rate ($\lambda$), which is the dominant eigenvalue of the $2 \times 2$ Leslie projection matrix:
+
+$$L = \begin{pmatrix} 0 & R_a \\ S_j & S_a \end{pmatrix}, \qquad \lambda = \frac{S_a + \sqrt{S_a^2 + 4 R_a S_j}}{2}$$
+
+Under our baseline wild-type parameters ($R_a = 2$, $S_j = 0.2$, $S_a = 0.5$, $N_{j0} = N_{a0} = 50$, $\mu = 0.01$, $t_{\max} = 1000$), the wild-type population declines with $\lambda_{\text{WT}} \approx 0.93$ ($\lambda < 1$). We conduct a two-dimensional parameter sweep in which reproduction multipliers (`repro_val`, ranging from $1.0$ to $1.5$ in steps of $0.05$) and joint survival multipliers (`surv_val`, ranging from $1.0$ to $1.2$ in steps of $0.02$, applied simultaneously to juvenile and adult baseline survival) act together across all $11 \times 11 = 121$ grid combinations. These asymmetric multiplier ranges were chosen so that the upper ends of both axes yield comparable mutant growth rates: a $1.2\times$ survival increase ($S_{jM} = 0.24$, $S_{aM} = 0.60$) produces $\lambda_{\text{mut}} \approx 1.055$, closely matching the $\lambda_{\text{mut}} \approx 1.064$ produced by a $1.5\times$ reproduction increase ($R_{aM} = 3.0$).
+
+For each grid combination, we perform $10,000$ stochastic replicate simulations. A replicate is scored as rescued if the total population size ($N_j + N_a + N_{jM} + N_{aM}$) never drops to zero before $t_{\max} = 1000$, and the empirical rescue probability is calculated as the proportion of rescued replicates. The following code chunk runs this two-dimensional parameter sweep and exports the summarized results to `Data/summary_table.csv` for fast plotting during document compilation.
 
 ```{r, eval=FALSE}
+# Set random seed so the pre-computed simulation grid is reproducible if run standalone
+set.seed(123)
 
-# --- 1. BASE PARAMETERS ---
-N_j0 <-50
-N_a0 <- 50
-N_j0M <- 0
-N_a0M <- 0
-R_a <- 2
-S_j <- 0.2
-S_a <- 0.5
-mu <- 0.01
-t_max <- 1000
+# 1. BASE PARAMETERS
+N_j0  <- 50    # Initial population size of wild-type juveniles
+N_a0  <- 50    # Initial population size of wild-type adults
+N_j0M <- 0     # Initial population size of mutant juveniles (de novo mutation only)
+N_a0M <- 0     # Initial population size of mutant adults
+R_a   <- 2     # Wild-type adult reproduction rate (offspring per adult)
+S_j   <- 0.2   # Wild-type juvenile survival probability
+S_a   <- 0.5   # Wild-type adult survival probability
+mu    <- 0.01  # Per-offspring mutation probability
+t_max <- 1000  # Maximum number of generations per simulation run
 
-
-
-# Simulation repetitions
+# Set number of stochastic replicate simulations per parameter combination
 no_replicates <- 10000
 
-#data table initializing
+# Initialize an empty object to store raw results from every replicate run
 data_table <- c()
 
-# loop over reproduction selection
-for (repro_val in seq(1,1.5,0.05)) {
+# 2. TWO-DIMENSIONAL PARAMETER SWEEP
+# Outer loop: iterate over mutant reproduction multipliers (1.0 to 1.5 in steps of 0.05)
+for (repro_val in seq(1, 1.5, 0.05)) {
   
-  # loop over survival selection
+  # Inner loop: iterate over joint survival multipliers (1.0 to 1.2 in steps of 0.02)
   for (surv_val in seq(1, 1.2, 0.02)) {
     
-    # Calculate modified rates based on current loop values 
-    current_R_aM <- R_a * repro_val
-    current_S_aM <- S_a * surv_val
-    current_S_jM <- S_j * surv_val
+    # Calculate mutant reproduction and survival rates for the current grid combination
+    current_R_aM <- R_a * repro_val  # Mutant adult reproduction rate
+    current_S_aM <- S_a * surv_val   # Mutant adult survival probability
+    current_S_jM <- S_j * surv_val   # Mutant juvenile survival probability
     
-    # reset counter for replicates
+    # Initialize replicate counter for the current parameter combination
     i <- 1
     
+    # Repeat stochastic trajectory simulations until no_replicates runs are completed
     repeat {
-      # run the simulation once with the modified parameters
-      one_run <- simulate_pop(N_j0, N_a0, N_j0M, N_a0M, 
-                              R_a, current_R_aM, 
-                              S_j, current_S_jM, 
-                              S_a, current_S_aM, 
-                              mu, t_max)
+      # Simulate one population trajectory until extinction, 3x recovery, or t_max
+      one_run <- simulate_pop(
+        N_j0, N_a0, N_j0M, N_a0M,
+        R_a, current_R_aM,
+        S_j, current_S_jM,
+        S_a, current_S_aM,
+        mu, t_max
+      )
       
-      # determine total population sizes
-      total_size <- one_run[,1] + one_run[,2] + one_run[,3] + one_run[,4]
+      # Sum individuals across all four stage/genotype columns in each generation
+      total_size <- one_run[, 1] + one_run[, 2] + one_run[, 3] + one_run[, 4]
       
-      # determine minimum population size
+      # Record the minimum total population size reached during the simulation
       min_size <- min(total_size)
       
-  
-      # determine (first) generation at which this population size occurred
-      min_gen <- as.numeric(which(total_size == min_size)[1])
+      # Append the current replicate's parameters and minimum population size to data_table
+      data_table <- rbind(
+        data_table,
+        c(repro_val, surv_val, min_size, current_R_aM, current_S_aM, current_S_jM)
+      )
       
-      
-      
-      # enter the data into the table
-      data_table <- rbind(data_table, c(repro_val, surv_val, min_gen, min_size, current_R_aM,current_S_aM,current_S_jM))
-      
-      # stop the repeated computation after no_replicates times
+      # Exit the repeat loop once the target number of replicates has been reached
       if (i >= no_replicates) break
       
-      # increase counter by one
+      # Increment the replicate counter by one
       i <- i + 1
     }
   }
 }
 
-# define column names of data table
-colnames(data_table) <- c("repro_multiplier", "surv_multiplier", "min_gen", "min_size", "Current_R", "Current_S_Adults","Current_S_Juveniles" )
+# 3. SUMMARIZE RESCUE PROBABILITIES AND EXPORT CSV
+# Assign clear, space-free column names to the raw simulation matrix
+colnames(data_table) <- c(
+  "repro_multiplier", "surv_multiplier", "min_size",
+  "Current_R", "Current_S_Adults", "Current_S_Juveniles"
+)
 
-# Convert to data frame
+# Convert the raw results matrix into a data frame
 data_table_RvsS <- as.data.frame(data_table)
-# Add "rescued" column
+
+# Score each replicate as rescued (TRUE) if the minimum population size never hit zero
 data_table_RvsS$rescued <- data_table_RvsS$min_size != 0
 
-
+# Initialize an empty object to store mean rescue probabilities per grid cell
 summary_table <- c()
-for(x in unique(data_table_RvsS$Current_R)){
-  for(s in unique(data_table_RvsS$Current_S_Adults)){
-    data_table_filter <- data_table_RvsS[data_table_RvsS$Current_R == x & data_table_RvsS$Current_S_Adults == s,]
-    summary_table <- rbind(summary_table, c(mean(data_table_filter$rescued), x, s,data_table_filter$Current_S_Juveniles[1]))
-  } 
+
+# Loop over each unique mutant reproduction rate in the grid
+for (x in unique(data_table_RvsS$Current_R)) {
+  
+  # Loop over each unique mutant adult survival probability in the grid
+  for (s in unique(data_table_RvsS$Current_S_Adults)) {
+    
+    # Subset all replicates matching the current reproduction and survival combination
+    data_table_filter <- data_table_RvsS[
+      data_table_RvsS$Current_R == x & data_table_RvsS$Current_S_Adults == s,
+    ]
+    
+    # Calculate mean rescue probability and append it with the corresponding mutant parameters
+    summary_table <- rbind(
+      summary_table,
+      c(mean(data_table_filter$rescued), x, s, data_table_filter$Current_S_Juveniles[1])
+    )
+  }
 }
 
-colnames(summary_table) <- c("rescue probability","Reproduction rate", "Current_S_Adults", "Current_S_Juveniles")
+# Assign clean, space-free column names matching the downstream heatmap plotting chunk
+colnames(summary_table) <- c(
+  "rescue_prob", "Current_R", "Current_S_Adults", "Current_S_Juveniles"
+)
+
+# Convert the summary matrix into a data frame
 summary_table <- as.data.frame(summary_table)
+
+# Write summary_table to CSV so the Results section can load it without re-running the sweep
+write.csv(summary_table, "Data/summary_table.csv", row.names = FALSE)
 ```
 
 # Results
@@ -415,92 +449,97 @@ Using a Scatter plot we plot the rescue probabilities of the whole population wi
 
 The First point (left most point) in both the on_juveniles and on_adults graph is the Wild type individual. As you move towards the right on the X axis the survival rate is increased by a factor of 0.05. The Y axis shows the mean rescue probability over 1000 replicates with the specific parameters. We can see a steeper curve when the survival rate of the juveniles is modified compared to when we modify the survival rate of the adults. The highest simulated rescue probability occurs when you double the survival rate of the juveniles rescue probability of 0.754. when we double the survival rate of the adults we observe a lower rescue probability of 0.625. When modifying the juvenile survival rates we see the first increase in rescue probability after 5 increments. compared to the adults when we already observe an increase after 4 increments. In both graphs we observe little drop in survival probabilites as we near the final simulation (on_adults 5th data point from the right, on_juveniles 2nd data point from the right)
 
-## Plotting the effect of increasing Reproduction Rate or Increasing survival rate on Evolutionary rescue
+## Effect of Mutated Reproduction vs. Survival on Evolutionary Rescue
 
-We then construct a heatmap of rescue probabilities overlaid with analytical growth rate isoclines ($\lambda = 1.0, 1.05, 1.10$). This allows us to observe whether evolutionary rescue is strictly determined by the asymptotic growth rate $\lambda$, or if partitioning fitness gains into reproduction versus survival creates distinct demographic trajectories under stochasticity.
+To visualize how simultaneous increases in mutant reproduction ($R_{aM}$) and stage survival ($S_{aM}$ and $S_{jM}$) influence evolutionary rescue, we plot the empirical rescue probabilities from our two-dimensional parameter sweep as a heatmap overlaid with analytical mutant growth-rate isoclines ($\lambda_{\text{mut}} = 1.0, 1.05, 1.10$). Because both survival stages scale by the same multiplier ($S_{jM} / S_{aM} = S_j / S_a$), rearranging the characteristic equation of the mutant Leslie matrix (Otto & Day, 2007) gives the exact mutant adult survival probability required to achieve a target growth rate $\lambda_{\text{mut}}$ for any given mutant reproduction rate $R_{aM}$:
 
-```{r}
-# do the plots for the analysis of changed R vs.changed S. Heat Map
+$$S_{aM} = \frac{\lambda_{\text{mut}}^2}{\lambda_{\text{mut}} + R_{aM} (S_j / S_a)}$$
+
+The following code chunk loads the pre-computed grid from `Data/summary_table.csv` and generates the heatmap with these exact analytical isoclines.
+
+```{r r-vs-s-heatmap, echo=FALSE, fig.cap="Fig. 3: Empirical evolutionary rescue probability across mutant adult reproduction rates (R_aM = 2.0 to 3.0) and joint mutant survival probabilities (S_aM = 0.50 to 0.60, S_jM = 0.20 to 0.24). Solid cyan line: deterministic persistence threshold (lambda_mut = 1.0); dashed black lines: growth-rate isoclines (lambda_mut = 1.05, 1.10). Fixed parameters: N_j0 = 50, N_a0 = 50, N_j0M = 0, N_a0M = 0, R_a = 2, S_j = 0.2, S_a = 0.5, mu = 0.01, t_max = 1000, 10,000 replicates per grid cell. Rescue begins above lambda_mut = 1.0 and appears nearly uniform along constant-lambda isoclines."}
+# Load ggplot2 for plotting the heatmap and analytical isoclines
 library(ggplot2)
 
-#summary_table <- read.csv("Data/summary_table.csv")
+# Explicitly define baseline wild-type survival probabilities for the isoclines and secondary y-axis
+S_j <- 0.2  # Wild-type juvenile survival probability
+S_a <- 0.5  # Wild-type adult survival probability
 
-# 1. Format the data frame 
-# (Assuming your table now has these 5 columns based on your partner's updates)
+# Load the pre-computed rescue probability grid from the Data folder
+summary_table <- read.csv("Data/summary_table.csv")
+
+# Format the loaded table as a data frame with explicit column names
 heatmap_df <- as.data.frame(summary_table)
 colnames(heatmap_df) <- c("rescue_prob", "Current_R", "Current_S_Adults", "Current_S_Juveniles")
 
-# Ensure all columns are numeric so the plot axes are continuous, not categorical
+# Ensure all columns are numeric so the plot axes are treated as continuous scales
 heatmap_df[] <- lapply(heatmap_df, as.numeric)
 
-# 2. Define the exact mathematical function for the isocline
-# This solves the Leslie matrix characteristic equation for Adult Survival (y) based on Reproduction (x)
+# Define the exact analytical function for a constant-lambda isocline
+# Solves the mutant Leslie matrix characteristic equation for adult survival (y) given reproduction (x)
 exact_isocline <- function(x, target_lambda, wt_S_j, wt_S_a) {
   (target_lambda^2) / (target_lambda + x * (wt_S_j / wt_S_a))
 }
 
-# 3. Build the heatmap with exact isoclines
+# Build the heatmap with overlaid constant-lambda isoclines
 ggplot(heatmap_df, aes(x = Current_R, y = Current_S_Adults)) +
-  # Heatmap tiles
+  
+  # Plot one colored tile per simulated parameter combination
   geom_tile(aes(fill = rescue_prob), color = "white", linewidth = 0.4) +
   
-  # Exact isocline for lambda = 1.0 (The critical deterministic survival threshold)
+  # Overlay the exact isocline for lambda_mut = 1.0 (deterministic persistence threshold)
   stat_function(
-    fun = exact_isocline, 
-    args = list(target_lambda = 1.0, wt_S_j = S_j, wt_S_a = S_a), 
+    fun = exact_isocline,
+    args = list(target_lambda = 1.0, wt_S_j = S_j, wt_S_a = S_a),
     color = "cyan", linewidth = 1.2
   ) +
   
-  # Exact isocline for lambda = 1.05
+  # Overlay the exact isocline for lambda_mut = 1.05
   stat_function(
-    fun = exact_isocline, 
-    args = list(target_lambda = 1.05, wt_S_j = S_j, wt_S_a = S_a), 
+    fun = exact_isocline,
+    args = list(target_lambda = 1.05, wt_S_j = S_j, wt_S_a = S_a),
     color = "black", linetype = "dashed", linewidth = 0.8
   ) +
   
-  # Exact isocline for lambda = 1.10
+  # Overlay the exact isocline for lambda_mut = 1.10
   stat_function(
-    fun = exact_isocline, 
-    args = list(target_lambda = 1.10, wt_S_j = S_j, wt_S_a = S_a), 
+    fun = exact_isocline,
+    args = list(target_lambda = 1.10, wt_S_j = S_j, wt_S_a = S_a),
     color = "black", linetype = "dashed", linewidth = 0.8
   ) +
-
-  # Option B: Add secondary Y-axis for Juvenile Survival Rate
+  
+  # Add a secondary right-hand y-axis showing the corresponding mutant juvenile survival probability
   scale_y_continuous(
-    sec.axis = sec_axis(~ . * (S_j / S_a), name = "Survival Rates Juveniles")
+    sec.axis = sec_axis(~ . * (S_j / S_a), name = "Mutant Juvenile Survival Probability")
   ) +
   
+  # Apply a perceptually uniform color scale bounded between 0 and 1
   scale_fill_viridis_c(
-    limits = c(0, 1), 
-    option = "plasma", 
+    limits = c(0, 1),
+    option = "plasma",
     name = "Rescue\nProbability"
   ) +
   
-  # Lock the plot boundaries to the edges of your simulated heatmap data
+  # Restrict plot boundaries to the exact range of the simulated parameter grid
   coord_cartesian(
-    xlim = range(heatmap_df$Current_R), 
+    xlim = range(heatmap_df$Current_R),
     ylim = range(heatmap_df$Current_S_Adults)
   ) +
   
+  # Add informative plot title, subtitle, and axis labels
   labs(
     title = "Evolutionary Rescue Probability",
     subtitle = "Cyan line: exact \u03BB = 1.0 | Dashed lines: \u03BB = 1.05, 1.10",
-    x = "Reproduction Rates",
-    y = "Survival Rates Adults"
+    x = "Mutant Reproduction Rate",
+    y = "Mutant Adult Survival Probability"
   ) +
+  
+  # Use a clean minimal theme and remove background grid lines behind the tiles
   theme_minimal() +
   theme(panel.grid = element_blank())
-
-
 ```
 
-To help visualize the comparison of mutant survival rates and mutant reproduction rates we use a heatmap. The X axis shows increasing reproduction rates from left to right. the Y axis shows increasing Survival rates of both juvenile and wild type individuals.
-
-The gradient shows the rescue probability for the whole population. The lighter the color shows a higher rescue probability.
-
-We See a gradual increase when moving along both axis. The color gradient seems more patchy in the top right corner compared to the bottom left corner.
-
-The 2 dashed lines are growth isoclines showing the absolute growth rate of the population when using the combination or reproduction rates and survival rates. All fields that are on these isoclines have the same total growth rate. The isocline marked in a cyan color is the threshold where the growth rate is 1.
+Figure 3 shows how empirical evolutionary rescue probability varies across mutant reproduction rates (x-axis) and joint mutant survival probabilities for adults (left y-axis) and juveniles (right y-axis), with brighter colors indicating higher rescue probabilities. Below the solid cyan isocline ($\lambda_{\text{mut}} = 1.0$), mutants cannot sustain positive population growth and rescue probabilities remain near zero. Above this threshold, rescue probability increases smoothly along both axes as reproduction and survival probabilities rise.Every point along a given dashed isocline ($\lambda_{\text{mut}} = 1.05$ or $\lambda_{\text{mut}} = 1.10$) shares the same asymptotic mutant growth rate despite combining different values of reproduction and survival. Visually, the color gradient along these constant-$\lambda$ curves appears nearly uniform, suggesting that $\lambda_{\text{mut}}$ explains most of the variation in rescue probability. To test quantitatively whether rescue probability is strictly constant along an isocline—or whether survival and reproduction advantages differ systematically at identical $\lambda_{\text{mut}}$—we next simulate directly along constant-$\lambda$ isoclines.
 
 ### Seeing for one value of lambda if the rescue probability is constant for different reproduction- / survival rates
 
@@ -666,8 +705,6 @@ isocline_df_1.50_mut_0.0001 <- simulate_isocline(target_lambda = 1.50, n_steps =
 isocline_df_2.00_mut_0.0001 <- simulate_isocline(target_lambda = 2.00, n_steps = 11, no_replicates = 1000, mu = 0.0001)
 
 ```
-
-
 
 #### goated plots
 
@@ -1533,7 +1570,6 @@ simulate_pop <- function(N_j0, N_a0,N_j0M, N_a0M, R_a, R_aM, S_j, S_jM, S_a, S_a
 }
 
 ```
-
 
 #### Do the plots
 
