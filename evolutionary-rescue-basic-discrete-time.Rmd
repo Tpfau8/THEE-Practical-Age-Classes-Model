@@ -78,31 +78,6 @@ simulate_one_gen <- function(N_j0, N_a0, N_j0M, N_a0M, R_a, R_aM, S_j, S_jM, S_a
 }
 ```
 
-### simulation with rpois for survival
-
-```{r}
-# Simulate WT-Population without any mutations and stochasticity
-simulate_one_gen <- function(N_j0, N_a0,N_j0M, N_a0M, R_a, R_aM, S_j, S_jM, S_a, S_aM, mu){
-  
-  N_a0 <- max(N_a0, 0) 
-  
-  New_jtM <- max(rpois(1, N_a0 * mu * R_a), 0) # Calculate new mutant juveniles
-  
-  N_jt <- max(rpois(1, R_a * N_a0) - New_jtM, 0) # Calculate number of WT juveniles
-  
-  N_at <- max(rpois(1, S_j * N_j0 + S_a * N_a0), 0) # Calculate number of WT adults
-  
-  N_jtM <- max(rpois(1, N_a0M * R_aM) + New_jtM, 0) # Calculate number of total mutant juveniles
-  
-  N_atM <- max (rpois(1, N_j0M * S_jM + S_aM * N_a0M), 0) # Calculate number of mutant adults
-  
-  # return the number of individuals for each combination of age class and haplotype
-  return(c(N_jt, N_at, N_jtM, N_atM)) 
-}
-
-
-```
-
 ## Simulate a population trajectory
 
 To track the population over time until it either goes extinct or undergoes evolutionary rescue, we loop the single-generation function. This chunk defines the trajectory function and sets a break condition to stop the simulation early if the population recovers or goes completely extinct. There are 3 Conditions that will break the simulation. Either the population reaches 3x the original WT population size, The Population goes extinct or we reach t_max being 1500.
@@ -147,37 +122,7 @@ simulate_pop <- function(N_j0, N_a0, N_j0M, N_a0M, R_a, R_aM, S_j, S_jM, S_a, S_
 }
 ```
 
-### Old version
 
-```{r}
-# define function to simulate population trajectory
-simulate_pop <- function(N_j0, N_a0,N_j0M, N_a0M, R_a, R_aM, S_j, S_jM, S_a, S_aM, mu, t_max) {
-  
-  # Create vector in which all generations are saved + vector in which current generation is saved
-  pop_vector <- c(N_j0, N_a0, N_j0M, N_a0M) 
-  pop_new <- c(N_j0, N_a0, N_j0M, N_a0M)
-  
-  # run the simulation until generation t_max
-  for (i in 1:t_max+1) { 
-    
-    # define pop_new as the output of simulate_one_gen with the number of individuals from the generation before
-    pop_new <- simulate_one_gen(pop_new[1],pop_new[2],pop_new[3],pop_new[4], R_a,R_aM, S_j, S_jM, S_a, S_aM, mu)
-    
-    # add the new numbers of individuals to the output vector
-    pop_vector <- rbind(pop_vector,pop_new)
-    
-    # condition to stop the simulation before t_max: either the population exceeds x times the original population   size, or it goes extinct
-    if ( (pop_new[1]+pop_new[2]+ pop_new[3]+pop_new[4] >=3*(N_j0+ N_a0 + N_j0M+ N_a0M)) | (pop_new[1]+pop_new[2]+ pop_new[3]+pop_new[4]==0)) break }
-  
-  # add row and column names
-  colnames(pop_vector) <- c("AC1", "AC2", "AC1M", "AC2M")
-  rownames(pop_vector) <- (0:t_max)[1:length(pop_vector[,1])]
-  
-  # in the end we want the population trajectory, which is in "pop_vector"
-  return(pop_vector)
-}
-
-```
 
 ## Comparing Juvenile vs. Adult Survival Rate Increase in Mutants
 
@@ -722,197 +667,7 @@ isocline_df_2.00_mut_0.0001 <- simulate_isocline(target_lambda = 2.00, n_steps =
 
 ```
 
-#### Do the plots
 
-```{r}
-library(ggplot2)
-
-isocline_df <- isocline_df_1.40_mut_0.01
-
-# Select up to 6 evenly spaced points from isocline_df for clean, non-overlapping x-axis labels
-tick_idx    <- unique(round(seq(1, nrow(isocline_df), length.out = min(6, nrow(isocline_df)))))
-tick_breaks <- isocline_df$surv_multiplier[tick_idx]
-tick_labels <- sprintf("S: %.2fx\nR: %.2f",
-                       isocline_df$surv_multiplier[tick_idx],
-                       isocline_df$Current_R[tick_idx])
-
-# Scale error-bar cap width proportionally to the x-axis span (works for any target_lambda)
-err_width <- diff(range(isocline_df$surv_multiplier)) * 0.03
-
-# Extract target lambda value for the plot title
-lambda_val <- isocline_df$target_lambda[1]
-
-# Build the constant-lambda trade-off plot
-ggplot(isocline_df, aes(x = surv_multiplier, y = rescue_prob)) +
-  # Draw line connecting empirical rescue probabilities across the isocline
-  geom_line(color = "steelblue", linewidth = 0.9) +
-  # Add exact 95% binomial confidence intervals
-  geom_errorbar(aes(ymin = ci_low, ymax = ci_high), width = err_width, color = "steelblue", linewidth = 0.7) +
-  # Add points for each simulated parameter combination
-  geom_point(color = "navy", size = 2.8) +
-  # Label x-axis ticks with paired survival multipliers and mutant reproduction rates
-  scale_x_continuous(breaks = tick_breaks, labels = tick_labels) +
-  # Keep y-axis on the full probability scale (0 to 1)
-  # Manually zoom y-axis to a specific range without dropping out-of-range error bars
-  coord_cartesian(ylim = c(0, 1)) +
-  labs(
-    title    = bquote("Evolutionary Rescue Along a Constant Growth-Rate Isocline (" * lambda[mut] == .(lambda_val) * ")"),
-    subtitle = "Pure reproduction increase (left) to pure joint survival increase (right) | Error bars: 95% binomial CI",
-    x        = "Parameter Combination Along Isocline (Survival Multiplier & Mutant Reproduction Rate)",
-    y        = "Rescue Probability"
-  ) +
-  theme_minimal(base_size = 12)
-```
-
-#### new version of plotting-chunk
-
-```{r}
-library(ggplot2)
-library(dplyr)
-
-# ==============================================================================
-# 1. DEFINE YOUR FIGURES HERE
-# - Each entry in `figure_groups` produces 1 figure (add or remove entries freely).
-# - Leave an entry unnamed for an AUTOMATIC title & subtitle from the data-frame names,
-#   OR give it a name (e.g., "My Custom Title" = c(...)) to override the title yourself.
-# ==============================================================================
-figure_groups <- list(
-  
-  # Figure 1 (automatic title -> detects mu = 0.1)
-  c("isocline_df_1.00_mut_0.01", "isocline_df_1.05_mut_0.01", "isocline_df_1.25_mut_0.01", "isocline_df_1.50_mut_0.01")
-  #,
-  
-  # Figure 2 (automatic title -> detects mu = 0.01)
-  #c("isocline_df_1.00_mut_0.01", "isocline_df_1.05_mut_0.01", "isocline_df_1.25_mut_0.01", "isocline_df_1.50_mut_0.01"),
-  
-  # Figure 3 (automatic title -> detects mu = 0.001)
-  #c("isocline_df_1.00_mut_0.001", "isocline_df_1.05_mut_0.001", "isocline_df_1.25_mut_0.001", "isocline_df_1.50_mut_0.001")
-)
-
-# Set y-axis limits for all plots (use c(0, 1) for full scale, or zoom in e.g. c(0.2, 0.9))
-y_limits <- c(0, 1)
-
-# Clean, colorblind-friendly scientific palette (supports up to 8 curves per plot)
-scientific_palette <- c("#1B2A4A", "#0D9488", "#D97706", "#DC2626", "#7C3AED", "#2563EB", "#059669", "#DB2777")
-
-# ==============================================================================
-# 2. AUTOMATICALLY BUILD AND DISPLAY ALL DEFINED FIGURES
-# ==============================================================================
-plot_list <- vector("list", length(figure_groups))
-fig_names <- names(figure_groups)
-
-for (fig_i in seq_along(figure_groups)) {
-  
-  df_names <- figure_groups[[fig_i]]
-  
-  # Check that every requested data frame exists in the environment
-  missing_dfs <- df_names[!sapply(df_names, exists)]
-  if (length(missing_dfs) > 0) {
-    stop("Could not find data frame(s): ", paste(missing_dfs, collapse = ", "))
-  }
-  
-  # Load and combine all data frames assigned to this figure
-  combined_df <- bind_rows(lapply(df_names, function(nm) {
-    df <- get(nm)
-    
-    # Extract mutation rate from object name (everything after "_mut_")
-    mu_str <- if (grepl("_mut_", nm)) sub(".*_mut_", "", nm) else "?"
-    
-    # Scale x-axis from 0 (pure reproduction boost) to 1 (pure joint survival boost)
-    s_min <- min(df$surv_multiplier, na.rm = TRUE)
-    s_max <- max(df$surv_multiplier, na.rm = TRUE)
-    
-    df %>%
-      mutate(
-        source_name  = nm,
-        mu_label     = mu_str,
-        rel_position = if (s_max > s_min) (surv_multiplier - s_min) / (s_max - s_min) else 0
-      )
-  }))
-  
-  # Check if all curves in this figure share a single mutation rate
-  unique_mus <- unique(combined_df$mu_label)
-  single_mu  <- (length(unique_mus) == 1 && unique_mus[1] != "?")
-  
-  # Build clean legend labels (show only lambda if mu is shared; show both if mu varies)
-  if (single_mu) {
-    combined_df <- combined_df %>%
-      mutate(curve_label = paste0("λ = ", sprintf("%.2f", target_lambda)))
-    legend_title <- expression("Mutant " * lambda[mut])
-  } else {
-    combined_df <- combined_df %>%
-      mutate(curve_label = paste0("λ = ", sprintf("%.2f", target_lambda), " (μ = ", mu_label, ")"))
-    legend_title <- "Isocline & μ"
-  }
-  
-  # Preserve the exact order in which you listed the data frames
-  ordered_levels <- unique(combined_df$curve_label)
-  combined_df$curve_label <- factor(combined_df$curve_label, levels = ordered_levels)
-  
-  # Apply a tiny, exact horizontal offset per curve so error bars never overlap
-  # AND every error bar keeps its full, crisp horizontal cap width (no position_dodge squishing)
-  n_curves <- length(ordered_levels)
-  combined_df <- combined_df %>%
-    mutate(
-      curve_idx = as.numeric(curve_label),
-      x_dodged  = rel_position + (curve_idx - (n_curves + 1) / 2) * 0.012
-    )
-  
-  # Determine plot title: use your custom list name if provided, otherwise generate automatically
-  custom_title <- if (!is.null(fig_names) && nzchar(fig_names[fig_i])) fig_names[fig_i] else NULL
-  
-  if (!is.null(custom_title)) {
-    plot_title <- custom_title
-  } else if (single_mu) {
-    plot_title <- paste0("Evolutionary Rescue Along Constant-λ Isoclines (μ = ", unique_mus[1], ")")
-  } else {
-    plot_title <- paste0("Evolutionary Rescue Along Constant-λ Isoclines (Figure ", fig_i, ")")
-  }
-  
-  # Automatically list the plotted lambda values in the subtitle
-  lambda_list_str <- paste(sprintf("%.2f", unique(combined_df$target_lambda)), collapse = ", ")
-  plot_subtitle <- paste0("Pure reproduction boost (0) to pure survival boost (1) | Error bars: 95% binomial CI")
-  
-  # Construct the polished ggplot
-  p <- ggplot(combined_df, aes(x = x_dodged, y = rescue_prob, color = curve_label, group = curve_label)) +
-    # Connecting line
-    geom_line(linewidth = 0.95, alpha = 0.9) +
-    # Crisp 95% binomial confidence intervals with full-width horizontal caps
-    geom_errorbar(aes(ymin = ci_low, ymax = ci_high), width = 0.032, linewidth = 0.75, alpha = 0.9) +
-    # Points drawn slightly smaller than cap width so caps stay clearly visible
-    geom_point(size = 2.4) +
-    scale_color_manual(values = scientific_palette[seq_len(n_curves)]) +
-    scale_x_continuous(
-      breaks = c(0, 0.5, 1),
-      labels = c("0.0\n(Pure R boost)", "0.5\n(50/50 trade-off)", "1.0\n(Pure S boost)")
-    ) +
-    coord_cartesian(xlim = c(-0.06, 1.06), ylim = y_limits) +
-    labs(
-      title    = plot_title,
-      subtitle = plot_subtitle,
-      x        = "Relative Position Along Isocline",
-      y        = "Rescue Probability",
-      color    = legend_title
-    ) +
-    theme_minimal(base_size = 13) +
-    theme(
-      plot.title         = element_text(face = "bold", color = "#1B2A4A", size = 14.5),
-      plot.subtitle      = element_text(color = "#475569", size = 11),
-      axis.title         = element_text(face = "bold", color = "#1E293B"),
-      legend.title       = element_text(face = "bold", color = "#1E293B"),
-      panel.grid.minor   = element_blank(),
-      panel.grid.major.x = element_blank(),
-      panel.grid.major.y = element_line(color = "#E2E8F0", linewidth = 0.5)
-    )
-  
-  # Store and print the figure
-  plot_list[[fig_i]] <- p
-  print(p)
-  
-  # Optional: save crisp 300-dpi PNGs directly for PowerPoint
-  # ggsave(sprintf("Plots/isocline_fig_%d.png", fig_i), plot = p, width = 8, height = 5, dpi = 300)
-}
-```
 
 #### goated plots
 
@@ -1241,7 +996,6 @@ on Evolutionary Rescue Probability",
   theme_minimal() +
   theme(panel.grid = element_blank())
 ```
-
 
 ## matrix thing to keep the lambda constant
 
@@ -1721,4 +1475,254 @@ ggplot(plot_data, aes(x = lambda_mutant, y = Rescue_Probability, color = Source)
   ) +
   scale_color_manual(values = c("Simulated" = "steelblue", "Formula" = "darkorange")) +
   ylim(0, 1)
+```
+
+### simulation with rpois for survival
+
+```{r, eval=FALSE}
+# Simulate WT-Population without any mutations and stochasticity
+simulate_one_gen <- function(N_j0, N_a0,N_j0M, N_a0M, R_a, R_aM, S_j, S_jM, S_a, S_aM, mu){
+  
+  N_a0 <- max(N_a0, 0) 
+  
+  New_jtM <- max(rpois(1, N_a0 * mu * R_a), 0) # Calculate new mutant juveniles
+  
+  N_jt <- max(rpois(1, R_a * N_a0) - New_jtM, 0) # Calculate number of WT juveniles
+  
+  N_at <- max(rpois(1, S_j * N_j0 + S_a * N_a0), 0) # Calculate number of WT adults
+  
+  N_jtM <- max(rpois(1, N_a0M * R_aM) + New_jtM, 0) # Calculate number of total mutant juveniles
+  
+  N_atM <- max (rpois(1, N_j0M * S_jM + S_aM * N_a0M), 0) # Calculate number of mutant adults
+  
+  # return the number of individuals for each combination of age class and haplotype
+  return(c(N_jt, N_at, N_jtM, N_atM)) 
+}
+
+
+```
+
+### Old version
+
+```{r, eval=FALSE}
+# define function to simulate population trajectory
+simulate_pop <- function(N_j0, N_a0,N_j0M, N_a0M, R_a, R_aM, S_j, S_jM, S_a, S_aM, mu, t_max) {
+  
+  # Create vector in which all generations are saved + vector in which current generation is saved
+  pop_vector <- c(N_j0, N_a0, N_j0M, N_a0M) 
+  pop_new <- c(N_j0, N_a0, N_j0M, N_a0M)
+  
+  # run the simulation until generation t_max
+  for (i in 1:t_max+1) { 
+    
+    # define pop_new as the output of simulate_one_gen with the number of individuals from the generation before
+    pop_new <- simulate_one_gen(pop_new[1],pop_new[2],pop_new[3],pop_new[4], R_a,R_aM, S_j, S_jM, S_a, S_aM, mu)
+    
+    # add the new numbers of individuals to the output vector
+    pop_vector <- rbind(pop_vector,pop_new)
+    
+    # condition to stop the simulation before t_max: either the population exceeds x times the original population   size, or it goes extinct
+    if ( (pop_new[1]+pop_new[2]+ pop_new[3]+pop_new[4] >=3*(N_j0+ N_a0 + N_j0M+ N_a0M)) | (pop_new[1]+pop_new[2]+ pop_new[3]+pop_new[4]==0)) break }
+  
+  # add row and column names
+  colnames(pop_vector) <- c("AC1", "AC2", "AC1M", "AC2M")
+  rownames(pop_vector) <- (0:t_max)[1:length(pop_vector[,1])]
+  
+  # in the end we want the population trajectory, which is in "pop_vector"
+  return(pop_vector)
+}
+
+```
+
+
+#### Do the plots
+
+```{r, eval=FALSE}
+library(ggplot2)
+
+isocline_df <- isocline_df_1.40_mut_0.01
+
+# Select up to 6 evenly spaced points from isocline_df for clean, non-overlapping x-axis labels
+tick_idx    <- unique(round(seq(1, nrow(isocline_df), length.out = min(6, nrow(isocline_df)))))
+tick_breaks <- isocline_df$surv_multiplier[tick_idx]
+tick_labels <- sprintf("S: %.2fx\nR: %.2f",
+                       isocline_df$surv_multiplier[tick_idx],
+                       isocline_df$Current_R[tick_idx])
+
+# Scale error-bar cap width proportionally to the x-axis span (works for any target_lambda)
+err_width <- diff(range(isocline_df$surv_multiplier)) * 0.03
+
+# Extract target lambda value for the plot title
+lambda_val <- isocline_df$target_lambda[1]
+
+# Build the constant-lambda trade-off plot
+ggplot(isocline_df, aes(x = surv_multiplier, y = rescue_prob)) +
+  # Draw line connecting empirical rescue probabilities across the isocline
+  geom_line(color = "steelblue", linewidth = 0.9) +
+  # Add exact 95% binomial confidence intervals
+  geom_errorbar(aes(ymin = ci_low, ymax = ci_high), width = err_width, color = "steelblue", linewidth = 0.7) +
+  # Add points for each simulated parameter combination
+  geom_point(color = "navy", size = 2.8) +
+  # Label x-axis ticks with paired survival multipliers and mutant reproduction rates
+  scale_x_continuous(breaks = tick_breaks, labels = tick_labels) +
+  # Keep y-axis on the full probability scale (0 to 1)
+  # Manually zoom y-axis to a specific range without dropping out-of-range error bars
+  coord_cartesian(ylim = c(0, 1)) +
+  labs(
+    title    = bquote("Evolutionary Rescue Along a Constant Growth-Rate Isocline (" * lambda[mut] == .(lambda_val) * ")"),
+    subtitle = "Pure reproduction increase (left) to pure joint survival increase (right) | Error bars: 95% binomial CI",
+    x        = "Parameter Combination Along Isocline (Survival Multiplier & Mutant Reproduction Rate)",
+    y        = "Rescue Probability"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+#### new version of plotting-chunk
+
+```{r, eval=FALSE}
+library(ggplot2)
+library(dplyr)
+
+# ==============================================================================
+# 1. DEFINE YOUR FIGURES HERE
+# - Each entry in `figure_groups` produces 1 figure (add or remove entries freely).
+# - Leave an entry unnamed for an AUTOMATIC title & subtitle from the data-frame names,
+#   OR give it a name (e.g., "My Custom Title" = c(...)) to override the title yourself.
+# ==============================================================================
+figure_groups <- list(
+  
+  # Figure 1 (automatic title -> detects mu = 0.1)
+  c("isocline_df_1.00_mut_0.01", "isocline_df_1.05_mut_0.01", "isocline_df_1.25_mut_0.01", "isocline_df_1.50_mut_0.01")
+  #,
+  
+  # Figure 2 (automatic title -> detects mu = 0.01)
+  #c("isocline_df_1.00_mut_0.01", "isocline_df_1.05_mut_0.01", "isocline_df_1.25_mut_0.01", "isocline_df_1.50_mut_0.01"),
+  
+  # Figure 3 (automatic title -> detects mu = 0.001)
+  #c("isocline_df_1.00_mut_0.001", "isocline_df_1.05_mut_0.001", "isocline_df_1.25_mut_0.001", "isocline_df_1.50_mut_0.001")
+)
+
+# Set y-axis limits for all plots (use c(0, 1) for full scale, or zoom in e.g. c(0.2, 0.9))
+y_limits <- c(0, 1)
+
+# Clean, colorblind-friendly scientific palette (supports up to 8 curves per plot)
+scientific_palette <- c("#1B2A4A", "#0D9488", "#D97706", "#DC2626", "#7C3AED", "#2563EB", "#059669", "#DB2777")
+
+# ==============================================================================
+# 2. AUTOMATICALLY BUILD AND DISPLAY ALL DEFINED FIGURES
+# ==============================================================================
+plot_list <- vector("list", length(figure_groups))
+fig_names <- names(figure_groups)
+
+for (fig_i in seq_along(figure_groups)) {
+  
+  df_names <- figure_groups[[fig_i]]
+  
+  # Check that every requested data frame exists in the environment
+  missing_dfs <- df_names[!sapply(df_names, exists)]
+  if (length(missing_dfs) > 0) {
+    stop("Could not find data frame(s): ", paste(missing_dfs, collapse = ", "))
+  }
+  
+  # Load and combine all data frames assigned to this figure
+  combined_df <- bind_rows(lapply(df_names, function(nm) {
+    df <- get(nm)
+    
+    # Extract mutation rate from object name (everything after "_mut_")
+    mu_str <- if (grepl("_mut_", nm)) sub(".*_mut_", "", nm) else "?"
+    
+    # Scale x-axis from 0 (pure reproduction boost) to 1 (pure joint survival boost)
+    s_min <- min(df$surv_multiplier, na.rm = TRUE)
+    s_max <- max(df$surv_multiplier, na.rm = TRUE)
+    
+    df %>%
+      mutate(
+        source_name  = nm,
+        mu_label     = mu_str,
+        rel_position = if (s_max > s_min) (surv_multiplier - s_min) / (s_max - s_min) else 0
+      )
+  }))
+  
+  # Check if all curves in this figure share a single mutation rate
+  unique_mus <- unique(combined_df$mu_label)
+  single_mu  <- (length(unique_mus) == 1 && unique_mus[1] != "?")
+  
+  # Build clean legend labels (show only lambda if mu is shared; show both if mu varies)
+  if (single_mu) {
+    combined_df <- combined_df %>%
+      mutate(curve_label = paste0("λ = ", sprintf("%.2f", target_lambda)))
+    legend_title <- expression("Mutant " * lambda[mut])
+  } else {
+    combined_df <- combined_df %>%
+      mutate(curve_label = paste0("λ = ", sprintf("%.2f", target_lambda), " (μ = ", mu_label, ")"))
+    legend_title <- "Isocline & μ"
+  }
+  
+  # Preserve the exact order in which you listed the data frames
+  ordered_levels <- unique(combined_df$curve_label)
+  combined_df$curve_label <- factor(combined_df$curve_label, levels = ordered_levels)
+  
+  # Apply a tiny, exact horizontal offset per curve so error bars never overlap
+  # AND every error bar keeps its full, crisp horizontal cap width (no position_dodge squishing)
+  n_curves <- length(ordered_levels)
+  combined_df <- combined_df %>%
+    mutate(
+      curve_idx = as.numeric(curve_label),
+      x_dodged  = rel_position + (curve_idx - (n_curves + 1) / 2) * 0.012
+    )
+  
+  # Determine plot title: use your custom list name if provided, otherwise generate automatically
+  custom_title <- if (!is.null(fig_names) && nzchar(fig_names[fig_i])) fig_names[fig_i] else NULL
+  
+  if (!is.null(custom_title)) {
+    plot_title <- custom_title
+  } else if (single_mu) {
+    plot_title <- paste0("Evolutionary Rescue Along Constant-λ Isoclines (μ = ", unique_mus[1], ")")
+  } else {
+    plot_title <- paste0("Evolutionary Rescue Along Constant-λ Isoclines (Figure ", fig_i, ")")
+  }
+  
+  # Automatically list the plotted lambda values in the subtitle
+  lambda_list_str <- paste(sprintf("%.2f", unique(combined_df$target_lambda)), collapse = ", ")
+  plot_subtitle <- paste0("Pure reproduction boost (0) to pure survival boost (1) | Error bars: 95% binomial CI")
+  
+  # Construct the polished ggplot
+  p <- ggplot(combined_df, aes(x = x_dodged, y = rescue_prob, color = curve_label, group = curve_label)) +
+    # Connecting line
+    geom_line(linewidth = 0.95, alpha = 0.9) +
+    # Crisp 95% binomial confidence intervals with full-width horizontal caps
+    geom_errorbar(aes(ymin = ci_low, ymax = ci_high), width = 0.032, linewidth = 0.75, alpha = 0.9) +
+    # Points drawn slightly smaller than cap width so caps stay clearly visible
+    geom_point(size = 2.4) +
+    scale_color_manual(values = scientific_palette[seq_len(n_curves)]) +
+    scale_x_continuous(
+      breaks = c(0, 0.5, 1),
+      labels = c("0.0\n(Pure R boost)", "0.5\n(50/50 trade-off)", "1.0\n(Pure S boost)")
+    ) +
+    coord_cartesian(xlim = c(-0.06, 1.06), ylim = y_limits) +
+    labs(
+      title    = plot_title,
+      subtitle = plot_subtitle,
+      x        = "Relative Position Along Isocline",
+      y        = "Rescue Probability",
+      color    = legend_title
+    ) +
+    theme_minimal(base_size = 13) +
+    theme(
+      plot.title         = element_text(face = "bold", color = "#1B2A4A", size = 14.5),
+      plot.subtitle      = element_text(color = "#475569", size = 11),
+      axis.title         = element_text(face = "bold", color = "#1E293B"),
+      legend.title       = element_text(face = "bold", color = "#1E293B"),
+      panel.grid.minor   = element_blank(),
+      panel.grid.major.x = element_blank(),
+      panel.grid.major.y = element_line(color = "#E2E8F0", linewidth = 0.5)
+    )
+  
+  # Store and print the figure
+  plot_list[[fig_i]] <- p
+  print(p)
+  
+  # Optional: save crisp 300-dpi PNGs directly for PowerPoint
+  # ggsave(sprintf("Plots/isocline_fig_%d.png", fig_i), plot = p, width = 8, height = 5, dpi = 300)
+}
 ```
