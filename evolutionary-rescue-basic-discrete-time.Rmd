@@ -541,12 +541,24 @@ ggplot(heatmap_df, aes(x = Current_R, y = Current_S_Adults)) +
 
 Figure 3 shows how empirical evolutionary rescue probability varies across mutant reproduction rates (x-axis) and joint mutant survival probabilities for adults (left y-axis) and juveniles (right y-axis), with brighter colors indicating higher rescue probabilities. Below the solid cyan isocline ($\lambda_{\text{mut}} = 1.0$), mutants cannot sustain positive population growth and rescue probabilities remain near zero. Above this threshold, rescue probability increases smoothly along both axes as reproduction and survival probabilities rise.Every point along a given dashed isocline ($\lambda_{\text{mut}} = 1.05$ or $\lambda_{\text{mut}} = 1.10$) shares the same asymptotic mutant growth rate despite combining different values of reproduction and survival. Visually, the color gradient along these constant-$\lambda$ curves appears nearly uniform, suggesting that $\lambda_{\text{mut}}$ explains most of the variation in rescue probability. To test quantitatively whether rescue probability is strictly constant along an isocline—or whether survival and reproduction advantages differ systematically at identical $\lambda_{\text{mut}}$—we next simulate directly along constant-$\lambda$ isoclines.
 
-### Seeing for one value of lambda if the rescue probability is constant for different reproduction- / survival rates
+## Evolutionary Rescue Along Constant-Growth-Rate Isoclines
 
-#### Create a new table to then plot
+While the heatmap in Figure 3 suggests that rescue probability is nearly uniform along constant-$\lambda$ curves, visual color gradients can mask systematic differences between traits. To test quantitatively whether rescue probability depends only on the mutant growth rate $\lambda_{\text{mut}}$ or also on which life-history trait is improved, we simulate evolutionary rescue directly along five constant-$\lambda$ isoclines ($\lambda_{\text{mut}} \in \{1.00, 1.05, 1.10, 1.25, 1.50\}$) across four mutation rates spanning four orders of magnitude ($\mu \in \{0.1, 0.01, 0.001, 0.0001\}$).
 
-```{r}
-# Define function to simulate evolutionary rescue along a constant-lambda isocline
+For each target $\lambda_{\text{mut}}$, we step evenly across $11$ parameter combinations from a pure reproduction boost (relative position $0.0$, where $S_{aM} = S_a$ and $S_{jM} = S_j$) to a pure joint survival boost (relative position $1.0$, where $R_{aM} = R_a$). At each survival multiplier along the isocline, the exact mutant reproduction rate required to maintain $\lambda_{\text{mut}}$ is solved analytically from the mutant Leslie-matrix characteristic equation:
+
+$$R_{aM} = \frac{\lambda_{\text{mut}}^2 - S_{aM}\,\lambda_{\text{mut}}}{S_{jM}}$$
+
+At each of the $11$ points per isocline, we run $1,000$ stochastic replicates and compute the empirical rescue probability together with its exact $95\%$ binomial confidence interval (`binom.test()`). The following code chunk runs these $20$ isocline sweeps and exports the summarized results to `Data/isocline_results.csv` so the report knits rapidly.
+
+```{r isocline-sweep, eval=FALSE}
+# Set random seed so the pre-computed isocline results are reproducible if run standalone
+set.seed(123)
+
+# Load dplyr for combining the individual isocline data frames into one table
+library(dplyr)
+
+# Define function to simulate evolutionary rescue along a single constant-lambda isocline
 # moving from a pure reproduction increase (left) to a pure joint survival increase (right)
 simulate_isocline <- function(target_lambda,
                               n_steps = 11,
@@ -578,6 +590,7 @@ simulate_isocline <- function(target_lambda,
   
   # Pre-allocate the summary data frame formatted directly for plotting
   isocline_df <- data.frame(
+    mu                  = mu,
     target_lambda       = target_lambda,
     surv_multiplier     = surv_mult_seq,
     repro_multiplier    = NA_real_,
@@ -593,7 +606,7 @@ simulate_isocline <- function(target_lambda,
   # Loop through each parameter combination along the constant-lambda isocline
   for (step in seq_len(n_steps)) {
     
-    # Calculate mutant adult and juvenile survival rates for the current survival multiplier
+    # Calculate mutant adult and juvenile survival probabilities for the current survival multiplier
     surv_val     <- surv_mult_seq[step]
     current_S_aM <- S_a * surv_val
     current_S_jM <- S_j * surv_val
@@ -602,7 +615,7 @@ simulate_isocline <- function(target_lambda,
     current_R_aM <- (target_lambda^2 - current_S_aM * target_lambda) / current_S_jM
     repro_val    <- current_R_aM / R_a
     
-    # Compute mutant lambda from the resulting rates as a sanity check
+    # Compute mutant lambda from the resulting rates as an analytical verification check
     lambda_check <- (current_S_aM + sqrt(current_S_aM^2 + 4 * current_R_aM * current_S_jM)) / 2
     
     # Initialize counter for rescued replicate runs
@@ -611,14 +624,16 @@ simulate_isocline <- function(target_lambda,
     # Run stochastic replicates for this exact parameter combination
     for (rep in seq_len(no_replicates)) {
       
-      # Simulate one population trajectory
-      one_run <- simulate_pop(N_j0, N_a0, N_j0M, N_a0M,
-                              R_a, current_R_aM,
-                              S_j, current_S_jM,
-                              S_a, current_S_aM,
-                              mu, t_max)
+      # Simulate one population trajectory until extinction, 3x recovery, or t_max
+      one_run <- simulate_pop(
+        N_j0, N_a0, N_j0M, N_a0M,
+        R_a, current_R_aM,
+        S_j, current_S_jM,
+        S_a, current_S_aM,
+        mu, t_max
+      )
       
-      # Sum all four age/genotype columns to get total population size in every generation
+      # Sum all four stage/genotype columns to get total population size in every generation
       total_size <- rowSums(one_run)
       
       # Score replicate as rescued if minimum population size does not drop to zero
@@ -645,201 +660,121 @@ simulate_isocline <- function(target_lambda,
   return(isocline_df)
 }
 
-# Run the simulation along the lambda = 1.05 isocline (lies completely inside your heatmap range)
+# Define the four mutation rates and five target mutant growth rates plotted in Figure 4
+mu_values     <- c(0.1, 0.01, 0.001, 0.0001)
+lambda_values <- c(1.00, 1.05, 1.10, 1.25, 1.50)
 
-# run for lambdas from 1.00 - 2.00 with mutation rate 0.1
+# Pre-allocate a list to store all 20 isocline simulation tables
+all_isoclines <- vector("list", length(mu_values) * length(lambda_values))
+idx <- 1
 
-isocline_df_1.00_mut_0.1 <- simulate_isocline(target_lambda = 1.00, n_steps = 11, no_replicates = 1000, mu = 0.1)
-isocline_df_1.02_mut_0.1 <- simulate_isocline(target_lambda = 1.02, n_steps = 11, no_replicates = 1000, mu = 0.1)
-isocline_df_1.05_mut_0.1 <- simulate_isocline(target_lambda = 1.05, n_steps = 11, no_replicates = 1000, mu = 0.1)
-isocline_df_1.10_mut_0.1 <- simulate_isocline(target_lambda = 1.10, n_steps = 11, no_replicates = 1000, mu = 0.1)
-isocline_df_1.15_mut_0.1 <- simulate_isocline(target_lambda = 1.15, n_steps = 11, no_replicates = 1000, mu = 0.1)
-isocline_df_1.20_mut_0.1 <- simulate_isocline(target_lambda = 1.20, n_steps = 11, no_replicates = 1000, mu = 0.1)
-isocline_df_1.25_mut_0.1 <- simulate_isocline(target_lambda = 1.25, n_steps = 11, no_replicates = 1000, mu = 0.1)
-isocline_df_1.30_mut_0.1 <- simulate_isocline(target_lambda = 1.30, n_steps = 11, no_replicates = 1000, mu = 0.1)
-isocline_df_1.40_mut_0.1 <- simulate_isocline(target_lambda = 1.40, n_steps = 11, no_replicates = 1000, mu = 0.1)
-isocline_df_1.50_mut_0.1 <- simulate_isocline(target_lambda = 1.50, n_steps = 11, no_replicates = 1000, mu = 0.1)
-isocline_df_2.00_mut_0.1 <- simulate_isocline(target_lambda = 2.00, n_steps = 11, no_replicates = 1000, mu = 0.1)
+# Run simulate_isocline() for every combination of mutation rate and target lambda
+for (mu_val in mu_values) {
+  for (lam_val in lambda_values) {
+    all_isoclines[[idx]] <- simulate_isocline(
+      target_lambda = lam_val,
+      n_steps       = 11,
+      no_replicates = 1000,
+      mu            = mu_val
+    )
+    idx <- idx + 1
+  }
+}
 
-# run for lambdas from 1.00 - 2.00 with mutation rate 0.01
+# Combine all 20 tables into a single data frame
+isocline_results <- bind_rows(all_isoclines)
 
-isocline_df_1.00_mut_0.01 <- simulate_isocline(target_lambda = 1.00, n_steps = 11, no_replicates = 1000, mu = 0.01)
-isocline_df_1.02_mut_0.01 <- simulate_isocline(target_lambda = 1.02, n_steps = 11, no_replicates = 1000, mu = 0.01)
-isocline_df_1.05_mut_0.01 <- simulate_isocline(target_lambda = 1.05, n_steps = 11, no_replicates = 1000, mu = 0.01)
-isocline_df_1.10_mut_0.01 <- simulate_isocline(target_lambda = 1.10, n_steps = 11, no_replicates = 1000, mu = 0.01)
-isocline_df_1.15_mut_0.01 <- simulate_isocline(target_lambda = 1.15, n_steps = 11, no_replicates = 1000, mu = 0.01)
-isocline_df_1.20_mut_0.01 <- simulate_isocline(target_lambda = 1.20, n_steps = 11, no_replicates = 1000, mu = 0.01)
-isocline_df_1.25_mut_0.01 <- simulate_isocline(target_lambda = 1.25, n_steps = 11, no_replicates = 1000, mu = 0.01)
-isocline_df_1.30_mut_0.01 <- simulate_isocline(target_lambda = 1.30, n_steps = 11, no_replicates = 1000, mu = 0.01)
-isocline_df_1.40_mut_0.01 <- simulate_isocline(target_lambda = 1.40, n_steps = 11, no_replicates = 1000, mu = 0.01)
-isocline_df_1.50_mut_0.01 <- simulate_isocline(target_lambda = 1.50, n_steps = 11, no_replicates = 1000, mu = 0.01)
-isocline_df_2.00_mut_0.01 <- simulate_isocline(target_lambda = 2.00, n_steps = 11, no_replicates = 1000, mu = 0.01)
+# Create the Data output folder if it does not already exist
+dir.create("Data", showWarnings = FALSE)
 
-
-# run for lambdas from 1.00 - 2.00 with mutation rate 0.001
-
-isocline_df_1.00_mut_0.001 <- simulate_isocline(target_lambda = 1.00, n_steps = 11, no_replicates = 1000, mu = 0.001)
-isocline_df_1.02_mut_0.001 <- simulate_isocline(target_lambda = 1.02, n_steps = 11, no_replicates = 1000, mu = 0.001)
-isocline_df_1.05_mut_0.001 <- simulate_isocline(target_lambda = 1.05, n_steps = 11, no_replicates = 1000, mu = 0.001)
-isocline_df_1.10_mut_0.001 <- simulate_isocline(target_lambda = 1.10, n_steps = 11, no_replicates = 1000, mu = 0.001)
-isocline_df_1.15_mut_0.001 <- simulate_isocline(target_lambda = 1.15, n_steps = 11, no_replicates = 1000, mu = 0.001)
-isocline_df_1.20_mut_0.001 <- simulate_isocline(target_lambda = 1.20, n_steps = 11, no_replicates = 1000, mu = 0.001)
-isocline_df_1.25_mut_0.001 <- simulate_isocline(target_lambda = 1.25, n_steps = 11, no_replicates = 1000, mu = 0.001)
-isocline_df_1.30_mut_0.001 <- simulate_isocline(target_lambda = 1.30, n_steps = 11, no_replicates = 1000, mu = 0.001)
-isocline_df_1.40_mut_0.001 <- simulate_isocline(target_lambda = 1.40, n_steps = 11, no_replicates = 1000, mu = 0.001)
-isocline_df_1.50_mut_0.001 <- simulate_isocline(target_lambda = 1.50, n_steps = 11, no_replicates = 1000, mu = 0.001)
-isocline_df_2.00_mut_0.001 <- simulate_isocline(target_lambda = 2.00, n_steps = 11, no_replicates = 1000, mu = 0.001)
-
-# run for lambdas from 1.00 - 2.00 with mutation rate 0.0001
-
-isocline_df_1.00_mut_0.0001 <- simulate_isocline(target_lambda = 1.00, n_steps = 11, no_replicates = 1000, mu = 0.0001)
-isocline_df_1.02_mut_0.0001 <- simulate_isocline(target_lambda = 1.02, n_steps = 11, no_replicates = 1000, mu = 0.0001)
-isocline_df_1.05_mut_0.0001 <- simulate_isocline(target_lambda = 1.05, n_steps = 11, no_replicates = 1000, mu = 0.0001)
-isocline_df_1.10_mut_0.0001 <- simulate_isocline(target_lambda = 1.10, n_steps = 11, no_replicates = 1000, mu = 0.0001)
-isocline_df_1.15_mut_0.0001 <- simulate_isocline(target_lambda = 1.15, n_steps = 11, no_replicates = 1000, mu = 0.0001)
-isocline_df_1.20_mut_0.0001 <- simulate_isocline(target_lambda = 1.20, n_steps = 11, no_replicates = 1000, mu = 0.0001)
-isocline_df_1.25_mut_0.0001 <- simulate_isocline(target_lambda = 1.25, n_steps = 11, no_replicates = 1000, mu = 0.0001)
-isocline_df_1.30_mut_0.0001 <- simulate_isocline(target_lambda = 1.30, n_steps = 11, no_replicates = 1000, mu = 0.0001)
-isocline_df_1.40_mut_0.0001 <- simulate_isocline(target_lambda = 1.40, n_steps = 11, no_replicates = 1000, mu = 0.0001)
-isocline_df_1.50_mut_0.0001 <- simulate_isocline(target_lambda = 1.50, n_steps = 11, no_replicates = 1000, mu = 0.0001)
-isocline_df_2.00_mut_0.0001 <- simulate_isocline(target_lambda = 2.00, n_steps = 11, no_replicates = 1000, mu = 0.0001)
-
+# Export combined isocline results to CSV for fast loading during document knitting
+write.csv(isocline_results, "Data/isocline_results.csv", row.names = FALSE)
 ```
 
-#### goated plots
-
 ```{r}
-# Install patchwork once if not yet installed: install.packages("patchwork")
+# Load plotting, data-wrangling, and multi-panel layout packages
 library(ggplot2)
 library(dplyr)
 library(patchwork)
 
-# ==============================================================================
-# 1. DEFINE YOUR PANELS, SHARED TITLES, AND GRID LAYOUT HERE
-# ==============================================================================
-main_title    <- "Evolutionary Rescue Along Constant-λ Isoclines"
+# Load pre-computed constant-lambda isocline results from CSV
+isocline_results <- read.csv("Data/isocline_results.csv")
+
+# Define shared figure title, subtitle, grid layout, and y-axis bounds
+main_title    <- "Evolutionary Rescue Along Constant-\u03BB Isoclines"
 main_subtitle <- "Pure reproduction boost (0) to pure joint survival boost (1) | Error bars: 95% binomial CI"
+n_cols        <- 2
+y_limits      <- c(0, 1)
 
-# Number of columns in the combined grid (e.g., 2 gives a 2x2 grid for 4 panels; 3 gives a 1x3 row)
-n_cols <- 2
+# Define the mutation rates in the order they appear across the 2x2 panel grid
+mu_panels <- c(0.1, 0.01, 0.001, 0.0001)
 
-# Set y-axis limits for all panels (use c(0, 1) for full scale, or zoom in e.g. c(0.2, 0.9))
-y_limits <- c(0, 1)
+# Define a colorblind-friendly palette for the five mutant growth-rate curves
+scientific_palette <- c("#1B2A4A", "#0D9488", "#D97706", "#DC2626", "#7C3AED")
 
-# Each entry in `figure_groups` becomes one panel in the combined figure.
-# Leave an entry unnamed for an AUTOMATIC panel header (e.g., "μ = 0.1"),
-# OR give it a name (e.g., "Custom Panel Header" = c(...)) to set the panel header yourself.
-figure_groups <- list(
-  
-  # Panel 1 (automatic header -> "μ = 0.1")
-  c("isocline_df_1.00_mut_0.01", "isocline_df_1.05_mut_0.01", "isocline_df_1.10_mut_0.01", "isocline_df_1.25_mut_0.01", "isocline_df_1.50_mut_0.01")
-  
-  #,
-  
-  # Panel 2 (automatic header -> "μ = 0.01")
- # c("isocline_df_1.00_mut_0.01", "isocline_df_1.05_mut_0.01", "isocline_df_1.10_mut_0.01", "isocline_df_1.25_mut_0.01", "isocline_df_1.50_mut_0.01"),
-  
-  # Panel 3 (automatic header -> "μ = 0.001")
- # c("isocline_df_1.00_mut_0.001", "isocline_df_1.05_mut_0.001", "isocline_df_1.10_mut_0.001", "isocline_df_1.25_mut_0.001", "isocline_df_1.50_mut_0.001")
-  
-  #,
-  
-  # Panel 4 (uncomment and insert your 4th mutation-rate data frames when ready)
-  #c("isocline_df_1.00_mut_0.0001", "isocline_df_1.05_mut_0.0001", "isocline_df_1.10_mut_0.0001", "isocline_df_1.25_mut_0.0001", "isocline_df_1.50_mut_0.0001")
-)
+# Pre-allocate a list to hold each individual ggplot panel
+plot_list <- vector("list", length(mu_panels))
 
-# Colorblind-friendly scientific palette (supports up to 8 curves per panel)
-scientific_palette <- c("#1B2A4A", "#0D9488", "#D97706", "#DC2626", "#7C3AED", "#2563EB", "#059669", "#DB2777")
-
-# ==============================================================================
-# 2. BUILD EACH SUBPLOT AUTOMATICALLY
-# ==============================================================================
-plot_list <- vector("list", length(figure_groups))
-fig_names <- names(figure_groups)
-
-for (fig_i in seq_along(figure_groups)) {
+# Build one subplot per mutation rate
+for (fig_i in seq_along(mu_panels)) {
   
-  df_names <- figure_groups[[fig_i]]
+  # Select the current panel's mutation rate
+  mu_val <- mu_panels[fig_i]
   
-  # Verify that all requested data frames exist before plotting
-  missing_dfs <- df_names[!sapply(df_names, exists)]
-  if (length(missing_dfs) > 0) {
-    stop("Could not find data frame(s): ", paste(missing_dfs, collapse = ", "))
-  }
+  # Filter rows matching the current mutation rate (using a small floating-point tolerance)
+  panel_df <- isocline_results %>%
+    filter(abs(mu - mu_val) < 1e-12) %>%
+    # Normalize each isocline's x-axis from 0 (pure R boost) to 1 (pure joint S boost)
+    group_by(target_lambda) %>%
+    mutate(
+      s_min        = min(surv_multiplier, na.rm = TRUE),
+      s_max        = max(surv_multiplier, na.rm = TRUE),
+      rel_position = ifelse(s_max > s_min, (surv_multiplier - s_min) / (s_max - s_min), 0)
+    ) %>%
+    ungroup() %>%
+    # Create formatted legend labels ordered by ascending target_lambda
+    arrange(target_lambda, surv_multiplier) %>%
+    mutate(
+      curve_label = paste0("\u03BB = ", sprintf("%.2f", target_lambda)),
+      curve_label = factor(curve_label, levels = unique(curve_label))
+    )
   
-  # Combine all data frames assigned to this panel and scale x-axis from 0 to 1
-  combined_df <- bind_rows(lapply(df_names, function(nm) {
-    df <- get(nm)
-    
-    # Extract mutation rate string from object name (everything after "_mut_")
-    mu_str <- if (grepl("_mut_", nm)) sub(".*_mut_", "", nm) else "?"
-    
-    # Compute relative trade-off position: 0 = pure reproduction boost, 1 = pure survival boost
-    s_min <- min(df$surv_multiplier, na.rm = TRUE)
-    s_max <- max(df$surv_multiplier, na.rm = TRUE)
-    
-    df %>%
-      mutate(
-        mu_label     = mu_str,
-        rel_position = if (s_max > s_min) (surv_multiplier - s_min) / (s_max - s_min) else 0
-      )
-  }))
-  
-  # Check whether all curves in this panel share the same mutation rate
-  unique_mus <- unique(combined_df$mu_label)
-  single_mu  <- (length(unique_mus) == 1 && unique_mus[1] != "?")
-  
-  # Build clean legend labels
-  if (single_mu) {
-    combined_df <- combined_df %>%
-      mutate(curve_label = paste0("λ = ", sprintf("%.2f", target_lambda)))
-    legend_title <- expression("Mutant " * lambda[mut])
-  } else {
-    combined_df <- combined_df %>%
-      mutate(curve_label = paste0("λ = ", sprintf("%.2f", target_lambda), " (μ = ", mu_label, ")"))
-    legend_title <- "Isocline & μ"
-  }
-  
-  # Preserve the exact curve order specified in `figure_groups`
-  ordered_levels <- unique(combined_df$curve_label)
-  combined_df$curve_label <- factor(combined_df$curve_label, levels = ordered_levels)
-  
-  # Apply a small, exact horizontal offset per curve so error-bar caps stay full-width and never overlap
-  n_curves <- length(ordered_levels)
-  combined_df <- combined_df %>%
+  # Apply a small horizontal offset per curve so error-bar caps stay crisp and never overlap
+  n_curves <- length(levels(panel_df$curve_label))
+  panel_df <- panel_df %>%
     mutate(
       curve_idx = as.numeric(curve_label),
       x_dodged  = rel_position + (curve_idx - (n_curves + 1) / 2) * 0.012
     )
   
-  # Set a compact header for this individual panel (custom name if given, otherwise automatic μ label)
-  custom_header <- if (!is.null(fig_names) && nzchar(fig_names[fig_i])) fig_names[fig_i] else NULL
+  # Format the panel header without scientific notation (e.g., "μ = 0.0001")
+  panel_title <- paste0("\u03BC = ", format(mu_val, scientific = FALSE, trim = TRUE))
   
-  if (!is.null(custom_header)) {
-    panel_title <- custom_header
-  } else if (single_mu) {
-    panel_title <- paste0("μ = ", unique_mus[1])
-  } else {
-    panel_title <- paste0("Panel ", fig_i)
-  }
-  
-  # Create the subplot without repeating the main title or subtitle
-  plot_list[[fig_i]] <- ggplot(combined_df, aes(x = x_dodged, y = rescue_prob, color = curve_label, group = curve_label)) +
+  # Construct the subplot for the current mutation rate
+  plot_list[[fig_i]] <- ggplot(panel_df, aes(x = x_dodged, y = rescue_prob, color = curve_label, group = curve_label)) +
+    # Connect empirical rescue probabilities along each isocline
     geom_line(linewidth = 0.9, alpha = 0.9) +
+    # Add exact 95% binomial confidence interval error bars
     geom_errorbar(aes(ymin = ci_low, ymax = ci_high), width = 0.032, linewidth = 0.7, alpha = 0.9) +
+    # Add data points at each simulated trade-off step
     geom_point(size = 2.2) +
+    # Assign the colorblind-friendly palette to the growth-rate curves
     scale_color_manual(values = scientific_palette[seq_len(n_curves)]) +
+    # Label the normalized trade-off axis at its endpoints and midpoint
     scale_x_continuous(
       breaks = c(0, 0.5, 1),
       labels = c("0.0\n(Pure R boost)", "0.5\n(50/50)", "1.0\n(Pure S boost)")
     ) +
+    # Keep consistent x- and y-axis limits across all four panels
     coord_cartesian(xlim = c(-0.06, 1.06), ylim = y_limits) +
+    # Set subplot header, axis labels, and legend title
     labs(
       title = panel_title,
       x     = "Relative Position Along Isocline",
       y     = "Rescue Probability",
-      color = legend_title
+      color = expression("Mutant " * lambda[mut])
     ) +
+    # Apply a clean minimal theme with horizontal reference grid lines only
     theme_minimal(base_size = 12) +
     theme(
       plot.title         = element_text(face = "bold", color = "#1B2A4A", size = 13, hjust = 0.5),
@@ -851,9 +786,7 @@ for (fig_i in seq_along(figure_groups)) {
     )
 }
 
-# ==============================================================================
-# 3. COMBINE ALL PANELS WITH ONE SHARED TITLE, SUBTITLE, AND LEGEND
-# ==============================================================================
+# Combine all four panels into a 2x2 grid sharing one title, subtitle, and legend
 combined_plot <- wrap_plots(plot_list, ncol = n_cols, guides = "collect") +
   plot_annotation(
     title    = main_title,
@@ -864,20 +797,15 @@ combined_plot <- wrap_plots(plot_list, ncol = n_cols, guides = "collect") +
     )
   )
 
-# Display the combined multi-panel figure
+# Render the combined multi-panel figure in the report
 print(combined_plot)
 
-# Optional: save the combined 4-panel figure at high resolution for PowerPoint
-# ggsave("Plots/isocline_multi_panel.png", plot = combined_plot, width = 11, height = 7.5, dpi = 300)
+# Create the Plots folder (capitalized to match earlier figures) if it does not exist yet
+dir.create("Plots", showWarnings = FALSE)
 
-# Ensure the "plots" folder exists (case-sensitive in lowercase to match your folder name)
-if (!dir.exists("plots")) {
-  dir.create("plots")
-}
-
-# Save 2x2 multi-panel plot at 300 DPI sized for a 16:9 slide
+# Save a high-resolution PNG copy of the 2x2 figure
 ggsave(
-  filename = file.path("plots", "walking_along_isoclines_r_vs_s.png"),
+  filename = file.path("Plots", "walking_along_isoclines_r_vs_s.png"),
   plot     = combined_plot,
   width    = 11.5,
   height   = 6.8,
@@ -886,6 +814,8 @@ ggsave(
   bg       = "white"
 )
 ```
+
+Figure 4 demonstrates that evolutionary rescue probability is not strictly constant along constant-$\lambda$ isoclines. At intermediate mutation rates ($\mu = 0.01$ and $\mu = 0.001$), every positively growing isocline ($\lambda_{\text{mut}} \ge 1.05$) slopes upward from left to right: mutants that achieve a given $\lambda_{\text{mut}}$ via increased survival consistently achieve higher rescue probabilities than mutants that achieve the exact same $\lambda_{\text{mut}}$ via increased reproduction, with non-overlapping $95\%$ confidence intervals between the two endpoints (for example, at $\mu = 0.01$ and $\lambda_{\text{mut}} = 1.50$, rescue increases from roughly $0.82$ under a pure reproduction boost to nearly $0.98$ under a pure survival boost).At extreme mutation rates, boundary saturation conceals this trait effect. When mutations are very frequent ($\mu = 0.1$), rescue probability saturates close to $1.0$ across all $\lambda_{\text{mut}} \ge 1.05$, whereas when mutations are rare ($\mu = 0.0001$), too few mutants arise before the wild type declines to extinction and rescue stays near $0$ across all curves. Along the neutral threshold ($\lambda_{\text{mut}} = 1.00$), rescue probability remains flat and close to zero, rising slightly above zero at $\mu = 0.1$ only because frequent mutant influx allows some neutral populations to persist without going extinct before $t_{\max} = 1000$.
 
 # Discussion
 
