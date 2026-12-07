@@ -35,7 +35,7 @@ We model a haploid population with two distinct life stages: juveniles and adult
 The model relies on the following parameters and variables:
 
 | Parameter / Variable | Description |
-|:---|:---|
+|:-----------------------------------|:-----------------------------------|
 | `N_j0` / `N_a0` | Initial population size of wild-type juveniles / adults |
 | `N_j0M` / `N_a0M` | Initial population size of mutant juveniles / adults |
 | `R_a` / `R_aM` | Reproduction rate (offspring per individual) of wild-type / mutant adults |
@@ -58,9 +58,9 @@ set.seed(123)
 
 ## Simulating a Single Generation
 
-The following code chunk defines the function to simulate a single generation of the population. It calculates the newly mutated number of juveniles as the number adults times the reproduction rate and mutation rate. The number of WT juveniles is calculated by multiplying the number of adults in the previous generation with their reproduction and substracting the number of newly mutated juveniles. Also the new number of both mutant and WT adults is calculated by adding the number of adults / juveniles of the previous generation which are both multiplied by their corresponding survival rates. Due to an error occuring because some values were negative we put the max() at all places to avoid this, even if it may be unnecessary.
+The following code chunk defines the function to simulate a single generation of the population. It calculates the newly mutated number of juveniles as the number adults times the reproduction rate and mutation rate. The number of WT juveniles is calculated by multiplying the number of adults in the previous generation with their reproduction and substracting the number of newly mutated juveniles. Also the new number of both mutant and WT adults is calculated by adding the number of adults / juveniles of the previous generation which are both multiplied by their corresponding survival rates.
 
-### simulation with rbinom for survival
+### "Simulate_one_gen"-function
 
 ```{r}
 # Simulate WT-Population without any mutations and stochasticity
@@ -76,7 +76,7 @@ simulate_one_gen <- function(N_j0, N_a0, N_j0M, N_a0M, R_a, R_aM, S_j, S_jM, S_a
   
   N_atM <- rbinom(1, N_j0M, S_jM) + rbinom(1, N_a0M, S_aM) # Calculate number of mutant adults
   
-  # return the number of individuals for each combination of age class and haplotype
+  # return the number of individuals for each combination of age class and haplotype after one generation
   return(c(N_jt, N_at, N_jtM, N_atM)) 
 }
 ```
@@ -85,7 +85,7 @@ simulate_one_gen <- function(N_j0, N_a0, N_j0M, N_a0M, R_a, R_aM, S_j, S_jM, S_a
 
 To track the population over time until it either goes extinct or undergoes evolutionary rescue, we loop the single-generation function. This chunk defines the trajectory function and sets a break condition to stop the simulation early if the population recovers or goes completely extinct. There are 3 Conditions that will break the simulation. Either the population reaches 3x the original WT population size, The Population goes extinct or we reach t_max being 1500.
 
-### More efficient version
+### "Simulate_pop"-function
 
 ```{r}
 # define function to simulate population trajectory
@@ -127,9 +127,9 @@ simulate_pop <- function(N_j0, N_a0, N_j0M, N_a0M, R_a, R_aM, S_j, S_jM, S_a, S_
 
 ## Comparing Juvenile vs. Adult Survival Rate Increase in Mutants
 
-To determine whether the life stage at which adaptation occurs influences the likelihood of evolutionary rescue, we compare scenarios where the beneficial mutation increases either juvenile survival ($S_j \rightarrow S_{jM}$\$S_j \\rightarrow S\_{jM}\$\$S_j \\rightarrow S\_{jM}\$\$S_j \\rightarrow S\_{jM}\$\$S_j \\rightarrow S\_{jM}\$) or adult survival ($S_a\rightarrow S_{aM}$). For evolutionary rescue to be necessary and possible, the wild-type population must have a sub-critical growth rate ($\lambda < 1$), whereas the mutant must be capable of achieving a supercritical growth rate ($\lambda > 1$).
+To determine whether the life stage at which adaptation occurs influences the likelihood of evolutionary rescue, we compare scenarios where the beneficial mutation increases either juvenile survival ($S_j \rightarrow S_{jM}$) or adult survival ($S_a \rightarrow S_{aM}$). For evolutionary rescue to be necessary and possible, the wild-type population must have a sub-critical growth rate ($\lambda < 1$), whereas the mutant must be capable of achieving a supercritical growth rate ($\lambda > 1$). Additional explenation on this can be found in the next sub-chapter "Comparing Mutated Reproduction Rate vs. Mutated Survival Rate".
 
-We set baseline wild-type survival parameters ($S_j = 0.2$, $S_a = 0.5$) and adult reproduction ($R_a = 2$). We then systematically vary a selection coefficient multiplier (`s_coeff`) from 1.0 to 2.0 in steps of 0.05. For each parameter combination, we run 1,000 stochastic replicate simulations up to $t_{\text{max}} = 1000$ generations. A simulation is scored as rescued if the minimum recorded total population size does not drop to zero. From these runs, we calculate the empirical rescue probability across the range of absolute survival rates for both life stages to compare their relative impact on evolutionary rescue.
+We set baseline wild-type survival parameters ($S_j = 0.2$, $S_a = 0.5$) and adult reproduction ($R_a = 2$). We then systematically vary a selection coefficient multiplier (`s_coeff`) from 1.0 to 2.0 in steps of 0.05. What the `s_coeff` s_coeff does, is that you get the survival probability of either the mutant adults or mutant juveniles by multiplying it with the survival probability of the WT age-class. For this specific comparison the mutants have either an increased survival probability for adults or juveniles (never both). For each parameter combination, we run 1,000 stochastic replicate simulations up to $t_{\text{max}} = 1000$ generations. A simulation is scored as rescued if the minimum recorded total population size does not drop to zero. From these runs, we calculate the empirical rescue probability across the range of different `s_coeff`and on which age-class it's acting on to compare the impact on evolutionary rescue.
 
 ```{r, eval=FALSE}
 
@@ -180,7 +180,7 @@ for (selection_on_jM in c(TRUE,FALSE)){
       total_size <- one_run[,1]+one_run[,2] +one_run[,3]+one_run[,4]
       # determine minimum population size through the whole simulation
       min_size <- min(total_size)
-      # determine (first) generation at which this population size occurred
+      # determine (first) generation at which this population size occurred this is actually never used in our analysis
       min_gen <- as.numeric(which(total_size==min_size)[1])
       #defining absolute survival for each run
       S_abs <- ifelse(selection_on_jM, S_jM, S_aM)
@@ -202,7 +202,7 @@ df <- as.data.frame(data_table_survcompare)
 df$S_abs <- as.numeric(df$S_abs)
 df$min_gen <- as.numeric(df$min_gen)
 df$no_min <- as.numeric(df$no_min)
-df$rescued <- df$no_min != 0
+df$rescued <- df$no_min != 0 # defining a run as rescued if the minimal population size is not 0
 
 #try if the basic principle of getting the rescue-probability works
 df_filter <- df[df$s_coeff == 1 & df$ac_s == "on_juveniles",]
@@ -230,7 +230,7 @@ Because survival and reproduction affect population growth on different scales, 
 
 $$L = \begin{pmatrix} 0 & R_a \\ S_j & S_a \end{pmatrix}, \qquad \lambda = \frac{S_a + \sqrt{S_a^2 + 4 R_a S_j}}{2}$$
 
-Under our baseline wild-type parameters ($R_a = 2$, $S_j = 0.2$, $S_a = 0.5$, $N_{j0} = N_{a0} = 50$, $\mu = 0.01$, $t_{\max} = 1000$), the wild-type population declines with $\lambda_{\text{WT}} \approx 0.93$ ($\lambda < 1$). We conduct a two-dimensional parameter sweep in which reproduction multipliers (`repro_val`, ranging from $1.0$ to $1.5$ in steps of $0.05$) and joint survival multipliers (`surv_val`, ranging from $1.0$ to $1.2$ in steps of $0.02$, applied simultaneously to juvenile and adult baseline survival) act together across all $11 \times 11 = 121$ grid combinations. These asymmetric multiplier ranges were chosen so that the upper ends of both axes yield comparable mutant growth rates: a $1.2\times$ survival increase ($S_{jM} = 0.24$, $S_{aM} = 0.60$) produces $\lambda_{\text{mut}} \approx 1.055$, closely matching the $\lambda_{\text{mut}} \approx 1.064$ produced by a $1.5\times$ reproduction increase ($R_{aM} = 3.0$).
+Under our baseline wild-type parameters ($R_a = 2$, $S_j = 0.2$, $S_a = 0.5$, $N_{j0} = N_{a0} = 50$, $\mu = 0.01$, $t_{\max} = 1000$), the wild-type population declines with $\lambda_{\text{WT}} \approx 0.93$ ($\lambda < 1$). We conduct a two-dimensional parameter sweep in which reproduction multipliers (`repro_val`, ranging from $1.0$ to $1.5$ in steps of $0.05$) and joint survival multipliers (`surv_val`, ranging from $1.0$ to $1.2$ in steps of $0.02$, applied simultaneously to juvenile and adult baseline survival) act together across all $11 \times 11 = 121$ grid combinations. These `surv_val`'s and `repro_val`'s act in the same way as the `sel_coeff` from before so that you get the parameters of the mutated population by multiplying the parameters of the WT-Population with them. The asymmetric multiplier ranges were chosen so that the upper ends of both axes yield comparable mutant growth rates ($\lambda$): a $1.2\times$ survival increase ($S_{jM} = 0.24$, $S_{aM} = 0.60$) produces $\lambda_{\text{mut}} \approx 1.055$, closely matching the $\lambda_{\text{mut}} \approx 1.064$ produced by a $1.5\times$ reproduction increase ($R_{aM} = 3.0$). This makes it visually more appealing when plotting.
 
 For each grid combination, we perform $10,000$ stochastic replicate simulations. A replicate is scored as rescued if the total population size ($N_j + N_a + N_{jM} + N_{aM}$) never drops to zero before $t_{\max} = 1000$, and the empirical rescue probability is calculated as the proportion of rescued replicates. The following code chunk runs this two-dimensional parameter sweep and exports the summarized results to `Data/summary_table.csv` for fast plotting during document compilation.
 
@@ -346,6 +346,7 @@ colnames(summary_table) <- c(
 summary_table <- as.data.frame(summary_table)
 
 # Write summary_table to CSV so the Results section can load it without re-running the sweep
+write.csv(data_table, "Data/data_table.csv", row.names = FALSE)
 write.csv(summary_table, "Data/summary_table.csv", row.names = FALSE)
 ```
 
@@ -817,6 +818,169 @@ ggsave(
 
 Figure 4 demonstrates that evolutionary rescue probability is not strictly constant along constant-$\lambda$ isoclines. At intermediate mutation rates ($\mu = 0.01$ and $\mu = 0.001$), every positively growing isocline ($\lambda_{\text{mut}} \ge 1.05$) slopes upward from left to right: mutants that achieve a given $\lambda_{\text{mut}}$ via increased survival consistently achieve higher rescue probabilities than mutants that achieve the exact same $\lambda_{\text{mut}}$ via increased reproduction, with non-overlapping $95\%$ confidence intervals between the two endpoints (for example, at $\mu = 0.01$ and $\lambda_{\text{mut}} = 1.50$, rescue increases from roughly $0.82$ under a pure reproduction boost to nearly $0.98$ under a pure survival boost).At extreme mutation rates, boundary saturation conceals this trait effect. When mutations are very frequent ($\mu = 0.1$), rescue probability saturates close to $1.0$ across all $\lambda_{\text{mut}} \ge 1.05$, whereas when mutations are rare ($\mu = 0.0001$), too few mutants arise before the wild type declines to extinction and rescue stays near $0$ across all curves. Along the neutral threshold ($\lambda_{\text{mut}} = 1.00$), rescue probability remains flat and close to zero, rising slightly above zero at $\mu = 0.1$ only because frequent mutant influx allows some neutral populations to persist without going extinct before $t_{\max} = 1000$.
 
+## Comparing Simulated Rescue to the Analytical Unstructured Approximation
+
+In a classical unstructured discrete-time model of evolutionary rescue, the probability of rescue from de novo mutations is approximated by (Orr & Unckless, 2008, 2014):
+
+$$P_{\text{new}} = 1 - \exp\!\left(-\frac{2 N_0 u (s - r)}{r}\right)$$
+
+where $N_0$ is the initial population size, $u$ is the beneficial mutation rate, $r = 1 - \lambda_{\text{WT}}$ is the wild-type rate of population decline, and $s = \lambda_{\text{mut}} - \lambda_{\text{WT}}$ is the mutant's selection advantage (defined for mutants capable of positive growth, $\lambda_{\text{mut}} \ge 1$, i.e., $s \ge r$).
+
+To test whether this unstructured formula accurately predicts rescue in our two-stage model, we map the mutant and wild-type Leslie-matrix eigenvalues ($\lambda_{\text{mut}}$ and $\lambda_{\text{WT}}$) from our pre-computed $R_{aM}$ vs. $S$ grid (`Data/summary_table.csv`) onto $s$ and $r$. Because every de novo mutant in our life cycle enters the population as a juvenile and must survive the juvenile stage before reproducing, we evaluate two parameterizations of the mutation rate: the raw per-offspring mutation rate ($u = \mu$) and an effective mutation rate adjusted for mutant juvenile survival ($u_{\text{eff}} = \mu \cdot S_{jM}$). The following code chunk computes both analytical predictions for every grid cell with $\lambda_{\text{mut}} \ge 1$ and plots them alongside the simulated rescue probabilities.
+
+```{r pnew-comparison, echo=FALSE, message=FALSE, warning=FALSE, fig.cap="Fig. 5: Comparison of empirical rescue probabilities from the two-stage simulation grid (blue) with the Orr & Unckless analytical approximation using the raw mutation rate u = mu (orange) and the juvenile-survival-adjusted mutation rate u = mu * S_jM (teal) for lambda_mut >= 1.0. Fixed parameters: N_j0 = 50, N_a0 = 50 (N_0 = 100), R_a = 2, S_j = 0.2, S_a = 0.5 (lambda_WT = 0.93), mu = 0.01, t_max = 1000, 10,000 replicates per grid cell. Using raw u = mu strongly overestimates rescue, whereas scaling by mutant juvenile survival (u = mu * S_jM) tracks the simulated rescue probabilities much more closely."}
+# Load required packages for data manipulation, reshaping, and plotting
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+
+# --- 1. BASE PARAMETERS (matching Data/summary_table.csv) ---
+N_j0  <- 50    # Initial wild-type juveniles
+N_a0  <- 50    # Initial wild-type adults
+N_j0M <- 0     # Initial mutant juveniles
+N_a0M <- 0     # Initial mutant adults
+N_0   <- N_j0 + N_a0 + N_j0M + N_a0M  # Total initial population size
+R_a   <- 2     # Wild-type adult reproduction rate
+S_j   <- 0.2   # Wild-type juvenile survival probability
+S_a   <- 0.5   # Wild-type adult survival probability
+mu    <- 0.01  # Wild-type per-offspring mutation probability
+
+# Load the pre-computed R vs. S grid into a separate data frame
+pnew_table <- read.csv("Data/summary_table.csv")
+
+# Assign clear column names and make sure each column is numeric
+colnames(pnew_table) <- c("rescue_prob", "Current_R", "Current_S_Adults", "Current_S_Juveniles")
+pnew_table$rescue_prob         <- as.numeric(pnew_table$rescue_prob)
+pnew_table$Current_R           <- as.numeric(pnew_table$Current_R)
+pnew_table$Current_S_Adults    <- as.numeric(pnew_table$Current_S_Adults)
+pnew_table$Current_S_Juveniles <- as.numeric(pnew_table$Current_S_Juveniles)
+
+# --- 2. WILD-TYPE GROWTH RATE AND DECAY RATE r ---
+# Define the wild-type Leslie matrix
+l_matrix_WT <- matrix(c(
+  0, R_a,
+  S_j, S_a
+), nrow = 2, byrow = TRUE)
+
+# Calculate eigenvalues of the wild-type Leslie matrix
+ev <- eigen(l_matrix_WT)
+
+# Extract the dominant eigenvalue (wild-type growth rate lambda_WT) and decay rate r
+growth_rate_WT <- max(Re(ev$values))
+r <- 1 - growth_rate_WT
+
+# --- 3. SELECTION COEFFICIENT s FOR EACH ROW ---
+# Create a new column in pnew_table to store the selection coefficient
+pnew_table$selection_coefficient <- 0
+
+# Define function to compute the selection coefficient s for each row in pnew_table
+get_s <- function(pnew_table, growth_rate_WT) {
+  for (i in 1:nrow(pnew_table)) {
+    # Extract the mutant parameters for the current row
+    R_aM <- pnew_table[i, "Current_R"]
+    S_jM <- pnew_table[i, "Current_S_Juveniles"]
+    S_aM <- pnew_table[i, "Current_S_Adults"]
+    
+    # Build the mutant Leslie matrix for the current row
+    current_l_matrix_Mut <- matrix(c(
+      0, R_aM,
+      S_jM, S_aM
+    ), nrow = 2, byrow = TRUE)
+    
+    # Calculate the dominant eigenvalue (mutant growth rate lambda_mut)
+    all_eigen <- eigen(current_l_matrix_Mut)
+    current_mut_lambda <- max(Re(all_eigen$values))
+    
+    # Calculate the selection coefficient (s = lambda_mut - lambda_WT) and save it
+    current_selection_coefficient <- current_mut_lambda - growth_rate_WT
+    pnew_table[i, "selection_coefficient"] <- current_selection_coefficient
+  }
+  return(pnew_table)
+}
+
+# Run get_s to fill the selection_coefficient column
+pnew_table <- get_s(pnew_table, growth_rate_WT)
+
+# --- 4. CALCULATE P_new WITH RAW u = mu AND ADJUSTED u = mu * S_jM ---
+# Create two new columns for the two versions of the analytical formula
+pnew_table$rescue_prob_eq_raw <- 0
+pnew_table$rescue_prob_eq_adj <- 0
+
+# Define function to calculate P_new for both mutation-rate definitions
+add_p_new <- function(N_0, mu, r, pnew_table) {
+  for (i in 1:nrow(pnew_table)) {
+    # Extract selection coefficient and mutant juvenile survival probability for row i
+    s    <- pnew_table[i, "selection_coefficient"]
+    S_jM <- pnew_table[i, "Current_S_Juveniles"]
+    
+    # Calculate P_new using the raw mutation rate (u = mu)
+    P_new_raw <- 1 - exp(-(2 * N_0 * mu * (s - r)) / r)
+    
+    # Calculate P_new using the effective mutation rate (u = mu * S_jM)
+    P_new_adj <- 1 - exp(-(2 * N_0 * (mu * S_jM) * (s - r)) / r)
+    
+    # Save both analytical predictions into pnew_table
+    pnew_table[i, "rescue_prob_eq_raw"] <- P_new_raw
+    pnew_table[i, "rescue_prob_eq_adj"] <- P_new_adj
+  }
+  return(pnew_table)
+}
+
+# Run add_p_new to fill both formula columns
+pnew_table <- add_p_new(N_0, mu, r, pnew_table)
+
+# --- 5. PREPARE DATA AND PLOT ---
+# Calculate mutant lambda (growth_rate_WT + s) for the x-axis
+pnew_table$lambda_mutant <- growth_rate_WT + pnew_table$selection_coefficient
+
+# Keep only rows where s >= r (lambda_mut >= 1) and reshape from wide to long format for ggplot
+plot_data <- pnew_table %>%
+  filter(selection_coefficient >= r) %>%
+  rename(
+    Simulated    = rescue_prob,
+    Formula_raw  = rescue_prob_eq_raw,
+    Formula_adj  = rescue_prob_eq_adj
+  ) %>%
+  pivot_longer(
+    cols      = c(Simulated, Formula_raw, Formula_adj),
+    names_to  = "Source",
+    values_to = "Rescue_Probability"
+  )
+
+# Plot simulated rescue probabilities alongside both analytical formula curves
+ggplot(plot_data, aes(x = lambda_mutant, y = Rescue_Probability, color = Source)) +
+  # Draw individual data points for all three series
+  geom_point(alpha = 0.7, size = 2) +
+  # Add smooth LOESS trend lines for visual comparison
+  geom_smooth(se = FALSE, method = "loess", span = 0.8) +
+  # Use a clean minimal theme
+  theme_minimal() +
+  # Add plot title, axis labels, and legend title
+  labs(
+    title = "Evolutionary Rescue Probability vs. Mutant Growth Rate",
+    x     = expression(paste("Mutant Growth Rate (", lambda[mut], ")")),
+    y     = "Rescue Probability",
+    color = "Type"
+  ) +
+  # Set distinct colors and readable labels for the three series
+  scale_color_manual(
+    values = c(
+      "Simulated"   = "steelblue",
+      "Formula_raw" = "darkorange",
+      "Formula_adj" = "seagreen"
+    ),
+    labels = c(
+      "Simulated"   = "Simulated",
+      "Formula_raw" = "Formula (u = \u03BC)",
+      "Formula_adj" = "Formula (u = \u03BC * S_jM)"
+    )
+  ) +
+  # Set y-axis limits to the full probability range
+  ylim(0, 1)
+```
+
+Figure 5 shows that applying the unstructured Orr & Unckless approximation directly with the raw mutation rate ($u = \mu$) substantially overestimates evolutionary rescue across the entire positively growing range ($\lambda_{\text{mut}} \in [1.0, 1.2]$). Because the classical equation assumes that every newly mutated individual immediately enters a homogeneous reproducing pool, it ignores early juvenile mortality.Scaling the mutation rate by mutant juvenile survival ($u_{\text{eff}} = \mu \cdot S_{jM}$) brings the analytical prediction much closer to the simulated rescue probabilities, capturing both the overall magnitude and the steepness of the curve. Remaining discrepancies—with the adjusted formula lying slightly below the simulated values—reflect structural features not captured by the unstructured approximation: in our model, demographic stochasticity in survival follows a binomial rather than a Poisson distribution (reducing early extinction risk relative to Haldane's $2(s-r)$ establishment approximation), and only adults produce offspring at rate $R_a = 2$ while the population transitions away from its initial $50{:}50$ age split.
+
 # Discussion
 
 ![](Plots/Plot_Survcompare_Main.png)
@@ -868,827 +1032,3 @@ The isoclines help us with this conclusion as all the rectangles along an isocli
 - what could changing the model do / adding more age classes. more of a discussion on what could be done in the future.
 
 - heat map plot with exact numbers of rescue probabilities along with colors
-
-# Appendix 1
-
-### Lambda calculations that we needed for the inprecise method of adding the isoclines
-
-```{r, eval=FALSE}
-summary_table$lambda_mutant <- 0
-add_Mut_lambda <- function(summary_table){
-  for (i in 1:nrow(summary_table)) {
-    current_l_matrix_Mut <- matrix(c(
-      0, summary_table[i,"Reproduction rate"],
-      summary_table[i,"Current_S_Juveniles"], summary_table[i,"Current_S_Adults"]
-    ), nrow = 2, byrow = TRUE)
-    
-    all_eigen <- eigen(current_l_matrix_Mut)
-    current_growth_rate_mut <- max(Re(all_eigen$values))
-    summary_table[i,"lambda_mutant"] <- current_growth_rate_mut
-  }
-  return(summary_table)
-}
-
-summary_table <- add_Mut_lambda(summary_table)
-
-current_l_matrix_Mut <- matrix(c(
-  0, summary_table[1,"Reproduction rate"],
-  summary_table[1,"Current_S_Juveniles"], summary_table[1,"Current_S_Adults"]
-), nrow = 2, byrow = TRUE)
-summary_table[1,"Reproduction rate"]
-summary_table[1,"Current_S_Juveniles"]
-summary_table[1,"Current_S_Adults"]
-current_l_matrix_Mut
-```
-
-### Not so precise method of doing the isoclines on the heat map
-
-```{r, eval=FALSE}
-library(ggplot2)
-
-summary_table <- read.csv("Data/summary_table.csv")
-
-# 1. Prepare heatmap_df (from your R vs S simulation chunk)
-heatmap_df <- as.data.frame(summary_table)
-colnames(heatmap_df) <- c("rescue_prob", "Current_R", "Current_S_Adults")
-heatmap_df$rescue_prob      <- as.numeric(heatmap_df$rescue_prob)
-heatmap_df$Current_R        <- as.numeric(heatmap_df$Current_R)
-heatmap_df$Current_S_Adults <- as.numeric(heatmap_df$Current_S_Adults)
-
-# Reconstruct Current_S_Juveniles (since both scale with surv_val, S_jM = S_aM * (S_j / S_a))
-heatmap_df$Current_S_Juveniles <- heatmap_df$Current_S_Adults * (S_j / S_a)
-
-# Calculate Mutant Lambda directly for every row in the table
-heatmap_df$lambda <- (heatmap_df$Current_S_Adults + 
-                        sqrt(heatmap_df$Current_S_Adults^2 + 4 * heatmap_df$Current_R * heatmap_df$Current_S_Juveniles)) / 2
-
-# 2. Plot Heatmap + Lambda Isoclines
-ggplot(heatmap_df, aes(x = Current_R, y = Current_S_Adults)) +
-  # Heatmap tiles (using continuous x and y!)
-  geom_tile(aes(fill = rescue_prob), color = "white", linewidth = 0.2) +
-  
-  # Isoclines for lambda = 1.0, 1.05, 1.1, 1.15, 1.2
-  geom_contour(
-    aes(z = lambda), 
-    breaks = seq(0.95, 1.3, by = 0.05),
-    color = "black", 
-    linewidth = 0.8,
-    linetype = "dashed"
-  ) +
-  
-  # Highlight the critical lambda = 1 threshold in solid white/black
-  geom_contour(
-    aes(z = lambda), 
-    breaks = 1.0,
-    color = "cyan", 
-    linewidth = 1.2
-  ) +
-  
-  # Show Juvenile Survival on the right Y-axis
-  scale_y_continuous(
-    name = "Mutant Adult Survival Rate (S_aM)",
-    sec.axis = sec_axis(~ . * (S_j / S_a), name = "Mutant Juvenile Survival Rate (S_jM)")
-  ) +
-  scale_fill_viridis_c(
-    limits = c(0, 1), 
-    option = "plasma", 
-    name = "Rescue\nProbability"
-  ) +
-  labs(
-    title = "What is the Effect of increased mutant Reproduction rates compared to increased mutant Survival rate 
-on Evolutionary Rescue Probability",
-    subtitle = "Growht rate Isoclines: Solid cyan line: lambda = 1.0 | Dashed black lines: lambda isoclines step (0.05)",
-    x = "Mutant Reproduction Rate (R_aM)"
-  ) +
-  theme_minimal() +
-  theme(panel.grid = element_blank())
-```
-
-## matrix thing to keep the lambda constant
-
-```{r, eval=FALSE}
-
-# define column names of data table
-colnames(data_table) <- c("repro_multiplier", "surv_multiplier", "min_gen", "min_size", "extinct")
-
-# Convert to data frame
-data_table_RvsS <- as.data.frame(data_table)
-
-# show the first lines of the output
-print((data_table_RvsS))
-
-
-library(dplyr)
-summary_table <- data_table_RvsS %>%
-  group_by(repro_multiplier, surv_multiplier) %>%
-  summarize(
-    probability_survival = 1 - mean(extinct),
-    avg_rescue_speed = mean(min_gen),
-    avg_min_population = mean(min_size)
-  )
-
-print(summary_table)
-```
-
-```{r, eval=FALSE}
-# 1. Define resident matrix
-# define WT leslie matrix and get growth rate
-R_a <- 2
-S_j <- 0.4
-S_a <- 0.6
-  l_matrix_WT <- matrix(c(
-    0, R_a,
-    S_j, S_a
-  ), nrow = 2, byrow = TRUE)
-  
-  all_eigen <- eigen(l_matrix_WT)
-  growth_rate_WT <- max(Re(all_eigen$values))
-  l_matrix_WT
-  growth_rate_WT
-
-# define Mut leslie matrix and getting growth rate
-  R_aM <- 1.5 * R_a
-  S_jM <- 1.2 * S_j
-  S_aM <- 1.2 * S_a
-  l_matrix_Mut <- matrix(c(
-    0, R_aM,
-    S_jM, S_aM
-  ), nrow = 2, byrow = TRUE)
-  
-  all_eigen <- eigen(l_matrix_Mut)
-  growth_rate_Mut <- max(Re(all_eigen$values))
-  l_matrix_Mut
-  growth_rate_Mut
-
-# 2. Function to compute required reproduction multiplier (reproduction_advantage) for a given survival multiplier (survival_advantage)
-  find_repro_multiplier <- function(survival_advantage, matrix, target_lambda) {
-    F1 <- matrix[1, 1]
-    F2 <- matrix[1, 2]
-    P1 <- matrix[2, 1]
-    P2 <- matrix[2, 2]
-    
-    num <- target_lambda^2 - survival_advantage * P2 * target_lambda
-    den <- F1 * target_lambda - survival_advantage * (F1 * P2 - F2 * P1)
-    
-    return(num / den)
-  }
-```
-
-## Testing the equation for the probability of evolutionary rescue through a new mutation
-
-The Equation: $P_{new} = 1 - e^{-\frac{2N_0 u (s - r)}{r}}$
-
-The parameters
-
-- $P_{new}$ : Probability of Evolutionary Rescue
-
-- $N_0$: Initial population size
-
-- $u$: mutation rate
-
-- $s$: selection coefficient (advantage of mutant relative to WT)
-
-- $r$: decay rate (1-initial growth rate)
-
-### How the parameters translate to our model
-
-- Selection coefficient ($s$): This would be the lambda of the Mutant Leslie Matrix minus the lambda of the WT-Leslie Matrix.
-
-- decay rate ($r$): 1 - The lambda of the WT-Leslie Matrix
-
-- The other parameters are unchanged in our model and we keep them as they are.
-
-### How to test the equation
-
-The same lambda can be achieved with different matrices. So in our case with different values for the Reproduction- and Survival rates. To really know if the rescue probability of the population in our model can be explained only by the lambda + the other parameters on the right side of the equation we would need to test for different combinations of Reproduction- / Survival-rates. For that we could use the code used above to quantify the importance of a higher reproduction in the mutants vs. a higher survival.
-
-### Actual coding
-
-#### Creating "summary_table"
-
-The initial code gives a table called "summary_table", which contains:
-
-- **Rescue Probability**
-
-- **repro_multiplie**r: A number higher than 1 with which the reproduction rate of the WT-Adults is multiplied to get the reproduction rate of the Mutant-Adults. The initial reproduction rate was 2.
-
-- **surv_multiplier**: A number higher than 1 with which the survival rates of the WT-Adults and Juveniles is multiplied to get the survival rates of the Mutant-Adults and Juveniles. The initial survival rates were 0.2 for the juveniles and 0.5 for the adults.
-
-#### Getting the corresponding selection coefficient + initial growth rate
-
-For the equation i need to calculate the selection coefficient + the initial growth rate of the population. These can be derived from the parameters "$R_a$", "$S_j$",, "$S_a$", "repro_val" and "surv_val".
-
-#### Calculating the "$P_{new}$" with the equation: $P_{new} = 1 - e^{-\frac{2N_0 u (s - r)}{r}}$ for each row in summary_table
-
-#### Deleting all rows where s is not \> than r
-
-```{r, eval=FALSE}
-
-# --- 1. BASE PARAMETERS ---
-N_0 <- 100
-N_j0 <- 50
-N_a0 <- 50
-# N_j0 <- round(N_0 * stabile_verteilung[1])
-# N_a0 <- round(N_0 * stabile_verteilung [2])
-N_j0M <- 0
-N_a0M <- 0
-R_a <- 2
-S_j <- 0.17
-S_a <- 0.3
-mu <- 0.01
-t_max <- 1000
-
-
-
-# Simulation repetitions
-no_replicates <- 100
-
-#data table initializing
-data_table <- c()
-
-# loop over reproduction selection
-for (repro_val in seq(1,1.5,0.05)) {
-  
-  # loop over survival selection
-  for (surv_val in seq(1, 2, 0.1)) {
-    
-    # Calculate modified rates based on current loop values
-    current_R_aM <- R_a * repro_val
-    current_S_aM <- S_a * surv_val
-    current_S_jM <- S_j * surv_val
-    
-    # reset counter for replicates
-    i <- 1
-    
-    repeat {
-      # run the simulation once with the modified parameters
-      one_run <- simulate_pop(N_j0, N_a0, N_j0M, N_a0M, 
-                              R_a, current_R_aM, 
-                              S_j, current_S_jM, 
-                              S_a, current_S_aM, 
-                              mu, t_max)
-      
-      # determine total population sizes
-      total_size <- one_run[,1] + one_run[,2] + one_run[,3] + one_run[,4]
-      
-      # determine minimum population size
-      min_size <- min(total_size)
-      
-      # determine (first) generation at which this population size occurred
-      min_gen <- as.numeric(which(total_size == min_size)[1])
-      
-      # enter the data into the table
-      data_table <- rbind(data_table, c(repro_val, surv_val, min_gen, min_size))
-      
-      # stop the repeated computation after no_replicates times
-      if (i >= no_replicates) break
-      
-      # increase counter by one
-      i <- i + 1
-    }
-  }
-}
-
-# define column names of data table
-colnames(data_table) <- c("repro_multiplier", "surv_multiplier", "min_gen", "min_size")
-
-# Convert to data frame
-data_table_analysis <- as.data.frame(data_table)
-# Add "rescued" column
-data_table_analysis$rescued <- data_table_analysis$min_size != 0
-
-
-
-summary_table <- c()
-for(x in unique(data_table_analysis$repro_multiplier)){
-  for(s in unique(data_table_analysis$surv_multiplier)){
-    data_table_filter <- data_table_analysis[data_table_analysis$repro_multiplier == x & data_table_analysis$surv_multiplier == s,]
-    summary_table <- rbind(summary_table, c(mean(data_table_filter$rescued), x, s))
-  } 
-}
-
-colnames(summary_table) <- c("resque probability", "repro_multiplier", "surv_multiplier")
-summary_table <- as.data.frame(summary_table)
-# the initial r-value is the same for all
-  # define WT leslie matrix, get growth rate and define "r"
-  l_matrix_WT <- matrix(c(
-    0, R_a,
-    S_j, S_a
-  ), nrow = 2, byrow = TRUE)
-  # Eigenanalyse berechnen
-  ev <- eigen(l_matrix_WT)
-  all_eigen <- eigen(l_matrix_WT)
-  # 1. Dominanter Eigenwert (Wachstumsrate lambda)
-  # Der betragsgrößte Eigenwert steht an Position 1
-  growth_rate_WT <- max(Re(ev$values[1]))
-  r <-  1 - growth_rate_WT
-  
-  # 2. Rechter Eigenvektor (stabile Altersverteilung)
-  # Imaginärteil verwerfen und auf Summe = 1 normieren
-  w <- Re(ev$vectors[, 1])
-  stabile_verteilung <- w / sum(w)
-  
-
-# here i want to add the corresponding s-values to the summary_table
-  # Calculate difference in days, then convert to approximate years
-  # make function to generally get the selection_coefficient
-    # first create a new column for the summary_table
-    summary_table$selection_coefficient <- 0
-    
-    get_s <- function(R_a, S_j, S_a, summary_table, r, growth_rate_WT){
-      selection_coefficients <- c()
-      for (i in 1:nrow(summary_table)) {
-        #make the current matrix and calculate the current_mut_r
-        R_aM <- R_a * summary_table[i, "repro_multiplier"]
-        S_jM <- S_j * summary_table[i, "surv_multiplier"]
-        S_aM <- S_a * summary_table[i, "surv_multiplier"]
-        current_l_matrix_Mut <- matrix(c(
-          0, R_aM,
-          S_jM, S_aM
-        ), nrow = 2, byrow = TRUE)
-        
-        all_eigen <- eigen(current_l_matrix_Mut)
-        current_mut_r <- max(Re(all_eigen$values))
-        
-        current_selection_coefficient <- current_mut_r - growth_rate_WT
-        
-        summary_table[i, "selection_coefficient"] <- current_selection_coefficient
-        print(current_selection_coefficient)
-        
-      }
-      return(summary_table)
-    }
-    
-    summary_table <- get_s(R_a, S_j, S_a, summary_table, r, growth_rate_WT)
-    
-# now i wan't to calculate the P_new and add it to the summary_table
-    summary_table$rescue_probability_equation <- 0
-    N_0 <- N_a0 + N_a0M + N_j0 + N_j0M
-    add_p_new <- function(N_0, mu, r, summary_table){
-      for (i in 1:nrow(summary_table)){
-        s <- summary_table[i, "selection_coefficient"]
-        P_new <- 1 - exp(-(2*N_0*mu*(s-r))/(r))
-        summary_table[i, "rescue_probability_equation"] <- P_new
-      }
-     return(summary_table)
-    }
-    
-  summary_table <- add_p_new(N_0, mu, r, summary_table)
-  
-  # 1. Calculate mutant lambda (growth_rate_WT + s)
-  summary_table$lambda_mutant <- growth_rate_WT + summary_table$selection_coefficient
-  
-  # 2. Filter out negative estimated rescue probabilities and reshape for plotting
-  plot_data <- summary_table %>%
-    filter(rescue_probability_equation >= 0) %>%
-    rename(Simulated = `resque probability`, Formula = rescue_probability_equation) %>%
-    pivot_longer(
-      cols = c(Simulated, Formula),
-      names_to = "Source",
-      values_to = "Rescue_Probability"
-    )
-  
-  # 3. Create the plot
-  ggplot(plot_data, aes(x = lambda_mutant, y = Rescue_Probability, color = Source)) +
-    geom_point(alpha = 0.7, size = 2) +
-    geom_smooth(se = FALSE, method = "loess", span = 0.8) +
-    theme_minimal() +
-    labs(
-      title = "Evolutionary Rescue Probability vs. Mutant Growth Rate",
-      x = expression(paste("Mutant Growth Rate (", lambda[mut], ")")),
-      y = "Rescue Probability",
-      color = "Type"
-    ) +
-    scale_color_manual(values = c("Simulated" = "steelblue", "Formula" = "darkorange")) +
-    ylim(0, 1)
-```
-
-## Sanity checking
-
-```{r, eval=FALSE}
-
-# --- 1. BASE PARAMETERS ---
-N_0 <- 100
-N_j0 <- round(N_0 * stabile_verteilung[1])
-N_a0 <- round(N_0 * stabile_verteilung [2])
-N_j0M <- 0
-N_a0M <- 0
-R_a <- 0.9
-S_j <- 1
-S_a <- 0
-mu <- 0.01
-t_max <- 1000
-
-
-
-# Simulation repetitions
-no_replicates <- 100
-
-#data table initializing
-data_table <- c()
-
-# loop over reproduction selection
-for (repro_val in seq(1,1.5,0.05)) {
-  
-  # loop over survival selection
-  for (surv_val in seq(1, 1, 1)) {
-    
-    # Calculate modified rates based on current loop values
-    current_R_aM <- R_a * repro_val
-    current_S_aM <- S_a * surv_val
-    current_S_jM <- S_j * surv_val
-    
-    # reset counter for replicates
-    i <- 1
-    
-    repeat {
-      # run the simulation once with the modified parameters
-      one_run <- simulate_pop(N_j0, N_a0, N_j0M, N_a0M, 
-                              R_a, current_R_aM, 
-                              S_j, current_S_jM, 
-                              S_a, current_S_aM, 
-                              mu, t_max)
-      
-      # determine total population sizes
-      total_size <- one_run[,1] + one_run[,2] + one_run[,3] + one_run[,4]
-      
-      # determine minimum population size
-      min_size <- min(total_size)
-      
-      # determine (first) generation at which this population size occurred
-      min_gen <- as.numeric(which(total_size == min_size)[1])
-      
-      # enter the data into the table
-      data_table <- rbind(data_table, c(repro_val, surv_val, min_gen, min_size))
-      
-      # stop the repeated computation after no_replicates times
-      if (i >= no_replicates) break
-      
-      # increase counter by one
-      i <- i + 1
-    }
-  }
-}
-
-# define column names of data table
-colnames(data_table) <- c("repro_multiplier", "surv_multiplier", "min_gen", "min_size")
-
-# Convert to data frame
-data_table_analysis <- as.data.frame(data_table)
-# Add "rescued" column
-data_table_analysis$rescued <- data_table_analysis$min_size != 0
-
-
-
-summary_table <- c()
-for(x in unique(data_table_analysis$repro_multiplier)){
-  for(s in unique(data_table_analysis$surv_multiplier)){
-    data_table_filter <- data_table_analysis[data_table_analysis$repro_multiplier == x & data_table_analysis$surv_multiplier == s,]
-    summary_table <- rbind(summary_table, c(mean(data_table_filter$rescued), x, s))
-  } 
-}
-
-colnames(summary_table) <- c("resque probability", "repro_multiplier", "surv_multiplier")
-summary_table <- as.data.frame(summary_table)
-# the initial r-value is the same for all
-# define WT leslie matrix, get growth rate and define "r"
-l_matrix_WT <- matrix(c(
-  0, R_a,
-  S_j, S_a
-), nrow = 2, byrow = TRUE)
-# Eigenanalyse berechnen
-ev <- eigen(l_matrix_WT)
-all_eigen <- eigen(l_matrix_WT)
-# 1. Dominanter Eigenwert (Wachstumsrate lambda)
-# Der betragsgrößte Eigenwert steht an Position 1
-growth_rate_WT <- max(Re(ev$values[1]))
-r <-  1 - growth_rate_WT
-
-# 2. Rechter Eigenvektor (stabile Altersverteilung)
-# Imaginärteil verwerfen und auf Summe = 1 normieren
-w <- Re(ev$vectors[, 1])
-stabile_verteilung <- w / sum(w)
-
-
-# here i want to add the corresponding s-values to the summary_table
-# Calculate difference in days, then convert to approximate years
-# make function to generally get the selection_coefficient
-# first create a new column for the summary_table
-summary_table$selection_coefficient <- 0
-
-get_s <- function(R_a, S_j, S_a, summary_table, r, growth_rate_WT){
-  selection_coefficients <- c()
-  for (i in 1:nrow(summary_table)) {
-    #make the current matrix and calculate the current_mut_r
-    R_aM <- R_a * summary_table[i, "repro_multiplier"]
-    S_jM <- S_j * summary_table[i, "surv_multiplier"]
-    S_aM <- S_a * summary_table[i, "surv_multiplier"]
-    current_l_matrix_Mut <- matrix(c(
-      0, R_aM,
-      S_jM, S_aM
-    ), nrow = 2, byrow = TRUE)
-    
-    all_eigen <- eigen(current_l_matrix_Mut)
-    current_mut_r <- max(Re(all_eigen$values))
-    
-    current_selection_coefficient <- current_mut_r - growth_rate_WT
-    
-    summary_table[i, "selection_coefficient"] <- current_selection_coefficient
-    print(current_selection_coefficient)
-    
-  }
-  return(summary_table)
-}
-
-summary_table <- get_s(R_a, S_j, S_a, summary_table, r, growth_rate_WT)
-
-# now i wan't to calculate the P_new and add it to the summary_table
-summary_table$rescue_probability_equation <- 0
-N_0 <- N_a0 + N_a0M + N_j0 + N_j0M
-add_p_new <- function(N_0, mu, r, summary_table){
-  for (i in 1:nrow(summary_table)){
-    s <- summary_table[i, "selection_coefficient"]
-    P_new <- 1 - exp(-(2*N_0*mu*(s-r))/(r))
-    summary_table[i, "rescue_probability_equation"] <- P_new
-  }
-  return(summary_table)
-}
-
-summary_table <- add_p_new(N_0, mu, r, summary_table)
-
-# 1. Calculate mutant lambda (growth_rate_WT + s)
-summary_table$lambda_mutant <- growth_rate_WT + summary_table$selection_coefficient
-
-# 2. Filter out negative estimated rescue probabilities and reshape for plotting
-plot_data <- summary_table %>%
-  filter(rescue_probability_equation >= 0) %>%
-  rename(Simulated = `resque probability`, Formula = rescue_probability_equation) %>%
-  pivot_longer(
-    cols = c(Simulated, Formula),
-    names_to = "Source",
-    values_to = "Rescue_Probability"
-  )
-
-# 3. Create the plot
-ggplot(plot_data, aes(x = lambda_mutant, y = Rescue_Probability, color = Source)) +
-  geom_point(alpha = 0.7, size = 2) +
-  geom_smooth(se = FALSE, method = "loess", span = 0.8) +
-  theme_minimal() +
-  labs(
-    title = "Evolutionary Rescue Probability vs. Mutant Growth Rate",
-    x = expression(paste("Mutant Growth Rate (", lambda[mut], ")")),
-    y = "Rescue Probability",
-    color = "Type"
-  ) +
-  scale_color_manual(values = c("Simulated" = "steelblue", "Formula" = "darkorange")) +
-  ylim(0, 1)
-```
-
-### simulation with rpois for survival
-
-```{r, eval=FALSE}
-# Simulate WT-Population without any mutations and stochasticity
-simulate_one_gen <- function(N_j0, N_a0,N_j0M, N_a0M, R_a, R_aM, S_j, S_jM, S_a, S_aM, mu){
-  
-  N_a0 <- max(N_a0, 0) 
-  
-  New_jtM <- max(rpois(1, N_a0 * mu * R_a), 0) # Calculate new mutant juveniles
-  
-  N_jt <- max(rpois(1, R_a * N_a0) - New_jtM, 0) # Calculate number of WT juveniles
-  
-  N_at <- max(rpois(1, S_j * N_j0 + S_a * N_a0), 0) # Calculate number of WT adults
-  
-  N_jtM <- max(rpois(1, N_a0M * R_aM) + New_jtM, 0) # Calculate number of total mutant juveniles
-  
-  N_atM <- max (rpois(1, N_j0M * S_jM + S_aM * N_a0M), 0) # Calculate number of mutant adults
-  
-  # return the number of individuals for each combination of age class and haplotype
-  return(c(N_jt, N_at, N_jtM, N_atM)) 
-}
-
-
-```
-
-### Old version
-
-```{r, eval=FALSE}
-# define function to simulate population trajectory
-simulate_pop <- function(N_j0, N_a0,N_j0M, N_a0M, R_a, R_aM, S_j, S_jM, S_a, S_aM, mu, t_max) {
-  
-  # Create vector in which all generations are saved + vector in which current generation is saved
-  pop_vector <- c(N_j0, N_a0, N_j0M, N_a0M) 
-  pop_new <- c(N_j0, N_a0, N_j0M, N_a0M)
-  
-  # run the simulation until generation t_max
-  for (i in 1:t_max+1) { 
-    
-    # define pop_new as the output of simulate_one_gen with the number of individuals from the generation before
-    pop_new <- simulate_one_gen(pop_new[1],pop_new[2],pop_new[3],pop_new[4], R_a,R_aM, S_j, S_jM, S_a, S_aM, mu)
-    
-    # add the new numbers of individuals to the output vector
-    pop_vector <- rbind(pop_vector,pop_new)
-    
-    # condition to stop the simulation before t_max: either the population exceeds x times the original population   size, or it goes extinct
-    if ( (pop_new[1]+pop_new[2]+ pop_new[3]+pop_new[4] >=3*(N_j0+ N_a0 + N_j0M+ N_a0M)) | (pop_new[1]+pop_new[2]+ pop_new[3]+pop_new[4]==0)) break }
-  
-  # add row and column names
-  colnames(pop_vector) <- c("AC1", "AC2", "AC1M", "AC2M")
-  rownames(pop_vector) <- (0:t_max)[1:length(pop_vector[,1])]
-  
-  # in the end we want the population trajectory, which is in "pop_vector"
-  return(pop_vector)
-}
-
-```
-
-#### Do the plots
-
-```{r, eval=FALSE}
-library(ggplot2)
-
-isocline_df <- isocline_df_1.40_mut_0.01
-
-# Select up to 6 evenly spaced points from isocline_df for clean, non-overlapping x-axis labels
-tick_idx    <- unique(round(seq(1, nrow(isocline_df), length.out = min(6, nrow(isocline_df)))))
-tick_breaks <- isocline_df$surv_multiplier[tick_idx]
-tick_labels <- sprintf("S: %.2fx\nR: %.2f",
-                       isocline_df$surv_multiplier[tick_idx],
-                       isocline_df$Current_R[tick_idx])
-
-# Scale error-bar cap width proportionally to the x-axis span (works for any target_lambda)
-err_width <- diff(range(isocline_df$surv_multiplier)) * 0.03
-
-# Extract target lambda value for the plot title
-lambda_val <- isocline_df$target_lambda[1]
-
-# Build the constant-lambda trade-off plot
-ggplot(isocline_df, aes(x = surv_multiplier, y = rescue_prob)) +
-  # Draw line connecting empirical rescue probabilities across the isocline
-  geom_line(color = "steelblue", linewidth = 0.9) +
-  # Add exact 95% binomial confidence intervals
-  geom_errorbar(aes(ymin = ci_low, ymax = ci_high), width = err_width, color = "steelblue", linewidth = 0.7) +
-  # Add points for each simulated parameter combination
-  geom_point(color = "navy", size = 2.8) +
-  # Label x-axis ticks with paired survival multipliers and mutant reproduction rates
-  scale_x_continuous(breaks = tick_breaks, labels = tick_labels) +
-  # Keep y-axis on the full probability scale (0 to 1)
-  # Manually zoom y-axis to a specific range without dropping out-of-range error bars
-  coord_cartesian(ylim = c(0, 1)) +
-  labs(
-    title    = bquote("Evolutionary Rescue Along a Constant Growth-Rate Isocline (" * lambda[mut] == .(lambda_val) * ")"),
-    subtitle = "Pure reproduction increase (left) to pure joint survival increase (right) | Error bars: 95% binomial CI",
-    x        = "Parameter Combination Along Isocline (Survival Multiplier & Mutant Reproduction Rate)",
-    y        = "Rescue Probability"
-  ) +
-  theme_minimal(base_size = 12)
-```
-
-#### new version of plotting-chunk
-
-```{r, eval=FALSE}
-library(ggplot2)
-library(dplyr)
-
-# ==============================================================================
-# 1. DEFINE YOUR FIGURES HERE
-# - Each entry in `figure_groups` produces 1 figure (add or remove entries freely).
-# - Leave an entry unnamed for an AUTOMATIC title & subtitle from the data-frame names,
-#   OR give it a name (e.g., "My Custom Title" = c(...)) to override the title yourself.
-# ==============================================================================
-figure_groups <- list(
-  
-  # Figure 1 (automatic title -> detects mu = 0.1)
-  c("isocline_df_1.00_mut_0.01", "isocline_df_1.05_mut_0.01", "isocline_df_1.25_mut_0.01", "isocline_df_1.50_mut_0.01")
-  #,
-  
-  # Figure 2 (automatic title -> detects mu = 0.01)
-  #c("isocline_df_1.00_mut_0.01", "isocline_df_1.05_mut_0.01", "isocline_df_1.25_mut_0.01", "isocline_df_1.50_mut_0.01"),
-  
-  # Figure 3 (automatic title -> detects mu = 0.001)
-  #c("isocline_df_1.00_mut_0.001", "isocline_df_1.05_mut_0.001", "isocline_df_1.25_mut_0.001", "isocline_df_1.50_mut_0.001")
-)
-
-# Set y-axis limits for all plots (use c(0, 1) for full scale, or zoom in e.g. c(0.2, 0.9))
-y_limits <- c(0, 1)
-
-# Clean, colorblind-friendly scientific palette (supports up to 8 curves per plot)
-scientific_palette <- c("#1B2A4A", "#0D9488", "#D97706", "#DC2626", "#7C3AED", "#2563EB", "#059669", "#DB2777")
-
-# ==============================================================================
-# 2. AUTOMATICALLY BUILD AND DISPLAY ALL DEFINED FIGURES
-# ==============================================================================
-plot_list <- vector("list", length(figure_groups))
-fig_names <- names(figure_groups)
-
-for (fig_i in seq_along(figure_groups)) {
-  
-  df_names <- figure_groups[[fig_i]]
-  
-  # Check that every requested data frame exists in the environment
-  missing_dfs <- df_names[!sapply(df_names, exists)]
-  if (length(missing_dfs) > 0) {
-    stop("Could not find data frame(s): ", paste(missing_dfs, collapse = ", "))
-  }
-  
-  # Load and combine all data frames assigned to this figure
-  combined_df <- bind_rows(lapply(df_names, function(nm) {
-    df <- get(nm)
-    
-    # Extract mutation rate from object name (everything after "_mut_")
-    mu_str <- if (grepl("_mut_", nm)) sub(".*_mut_", "", nm) else "?"
-    
-    # Scale x-axis from 0 (pure reproduction boost) to 1 (pure joint survival boost)
-    s_min <- min(df$surv_multiplier, na.rm = TRUE)
-    s_max <- max(df$surv_multiplier, na.rm = TRUE)
-    
-    df %>%
-      mutate(
-        source_name  = nm,
-        mu_label     = mu_str,
-        rel_position = if (s_max > s_min) (surv_multiplier - s_min) / (s_max - s_min) else 0
-      )
-  }))
-  
-  # Check if all curves in this figure share a single mutation rate
-  unique_mus <- unique(combined_df$mu_label)
-  single_mu  <- (length(unique_mus) == 1 && unique_mus[1] != "?")
-  
-  # Build clean legend labels (show only lambda if mu is shared; show both if mu varies)
-  if (single_mu) {
-    combined_df <- combined_df %>%
-      mutate(curve_label = paste0("λ = ", sprintf("%.2f", target_lambda)))
-    legend_title <- expression("Mutant " * lambda[mut])
-  } else {
-    combined_df <- combined_df %>%
-      mutate(curve_label = paste0("λ = ", sprintf("%.2f", target_lambda), " (μ = ", mu_label, ")"))
-    legend_title <- "Isocline & μ"
-  }
-  
-  # Preserve the exact order in which you listed the data frames
-  ordered_levels <- unique(combined_df$curve_label)
-  combined_df$curve_label <- factor(combined_df$curve_label, levels = ordered_levels)
-  
-  # Apply a tiny, exact horizontal offset per curve so error bars never overlap
-  # AND every error bar keeps its full, crisp horizontal cap width (no position_dodge squishing)
-  n_curves <- length(ordered_levels)
-  combined_df <- combined_df %>%
-    mutate(
-      curve_idx = as.numeric(curve_label),
-      x_dodged  = rel_position + (curve_idx - (n_curves + 1) / 2) * 0.012
-    )
-  
-  # Determine plot title: use your custom list name if provided, otherwise generate automatically
-  custom_title <- if (!is.null(fig_names) && nzchar(fig_names[fig_i])) fig_names[fig_i] else NULL
-  
-  if (!is.null(custom_title)) {
-    plot_title <- custom_title
-  } else if (single_mu) {
-    plot_title <- paste0("Evolutionary Rescue Along Constant-λ Isoclines (μ = ", unique_mus[1], ")")
-  } else {
-    plot_title <- paste0("Evolutionary Rescue Along Constant-λ Isoclines (Figure ", fig_i, ")")
-  }
-  
-  # Automatically list the plotted lambda values in the subtitle
-  lambda_list_str <- paste(sprintf("%.2f", unique(combined_df$target_lambda)), collapse = ", ")
-  plot_subtitle <- paste0("Pure reproduction boost (0) to pure survival boost (1) | Error bars: 95% binomial CI")
-  
-  # Construct the polished ggplot
-  p <- ggplot(combined_df, aes(x = x_dodged, y = rescue_prob, color = curve_label, group = curve_label)) +
-    # Connecting line
-    geom_line(linewidth = 0.95, alpha = 0.9) +
-    # Crisp 95% binomial confidence intervals with full-width horizontal caps
-    geom_errorbar(aes(ymin = ci_low, ymax = ci_high), width = 0.032, linewidth = 0.75, alpha = 0.9) +
-    # Points drawn slightly smaller than cap width so caps stay clearly visible
-    geom_point(size = 2.4) +
-    scale_color_manual(values = scientific_palette[seq_len(n_curves)]) +
-    scale_x_continuous(
-      breaks = c(0, 0.5, 1),
-      labels = c("0.0\n(Pure R boost)", "0.5\n(50/50 trade-off)", "1.0\n(Pure S boost)")
-    ) +
-    coord_cartesian(xlim = c(-0.06, 1.06), ylim = y_limits) +
-    labs(
-      title    = plot_title,
-      subtitle = plot_subtitle,
-      x        = "Relative Position Along Isocline",
-      y        = "Rescue Probability",
-      color    = legend_title
-    ) +
-    theme_minimal(base_size = 13) +
-    theme(
-      plot.title         = element_text(face = "bold", color = "#1B2A4A", size = 14.5),
-      plot.subtitle      = element_text(color = "#475569", size = 11),
-      axis.title         = element_text(face = "bold", color = "#1E293B"),
-      legend.title       = element_text(face = "bold", color = "#1E293B"),
-      panel.grid.minor   = element_blank(),
-      panel.grid.major.x = element_blank(),
-      panel.grid.major.y = element_line(color = "#E2E8F0", linewidth = 0.5)
-    )
-  
-  # Store and print the figure
-  plot_list[[fig_i]] <- p
-  print(p)
-  
-  # Optional: save crisp 300-dpi PNGs directly for PowerPoint
-  # ggsave(sprintf("Plots/isocline_fig_%d.png", fig_i), plot = p, width = 8, height = 5, dpi = 300)
-}
-```
