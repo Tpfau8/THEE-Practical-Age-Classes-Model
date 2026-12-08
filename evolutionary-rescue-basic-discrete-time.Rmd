@@ -379,7 +379,7 @@ write.csv(r_vs_s_summary, "Data/r_vs_s_summary.csv", row.names = FALSE)
 
 Here is a plot that visualized a potential population trajectory where evolutionary rescue happens. We do not use this plot to draw any conclusions or discuss results, it simply is here to help with visualization and understanding.
 
-```{r echo=FALSE, fig.cap="Fig. 2: Example of a population trajectory where a mutation rescues the population from extinction"}
+```{r echo=FALSE, fig.cap="Fig. 2: Example of a population trajectory where a mutation rescues the population from extinction, N_j0=50, N_a0=50, N_j0M=0, N_a0M=0, R_a=2, R_aM=2, s_j= 0.2 S_jm=0.4, S_a, s_am =0.5, mu=0.01, t_max=1000  "}
 
 set.seed(123)
 
@@ -436,7 +436,7 @@ ggplot(df_long, aes(x = Generation, y = Population_Size, color = Age_Class, line
 
 ## Mutants with Increased Juvenile Survival vs. Adult Survival
 
-```{r, echo=FALSE, fig.cap="Fig. 3: Evolutionary rescue probabilities across varying survival rates. Parameters: N_j0=50, N_a0=50, N_j0M=0, N_a0M=0, R_a=2, R_aM=2, S_j=0.2, S_a=0.5, mu=0.01, t_max=1000, 1000 replicates."}
+```{r, echo=FALSE, fig.cap="Fig. 3: Increased mutant juvenile survival probability has a greater effect on evolutionary rescue. Parameters: N_j0=50, N_a0=50, N_j0M=0, N_a0M=0, R_a=2, R_aM=2, S_j=0.2, S_a=0.5, mu=0.01, t_max=1000, 1000 replicates."}
 
 
 # load the data
@@ -887,3 +887,5 @@ The isoclines help us with this conclusion as all the rectangles along an isocli
 P.H. Leslie, On the Use of Matrices in Certain Population Mathematics (1945), DOI link: <https://doi.org/10.1093/biomet/33.3.183>
 
 J. Wiedenmann, M. Fujiwara, M. Mangel, Transient population dynamics and viable stage or age distributions for effective conservation and recovery (2009) DOI link: <https://doi.org/10.1016/j.biocon.2009.07.031>
+
+L W.Botsford et al,Importance of age structure in models of the response of upper trophic levels to fishing and climate change (2011) DOI link: <https://doi.org/10.1016/j.biocon.2009.07.031>
