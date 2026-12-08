@@ -10,7 +10,7 @@ output:
 
 # Abstract
 
-Evolutionary rescue occurs when an initially maladapted population adapts via advantageous mutations before going extinct. While theoretical models often treat populations as homogeneous, real populations feature distinct age structures. This project extends a standard discrete-time model of evolutionary rescue to include juvenile and adult life stages. We simulate population trajectories to evaluate how mutations affecting stage-specific survival rates or reproduction rates influence the probability of evolutionary rescue. Based on our findings we suggest that a new mutation is most effective (in terms of having the biggest effect on the rescue probability by the smallest change in the asymptotic growth rate (dominant eigenvalue) of the mutants) when increasing juvenile survival rather than adult survival or reproduction.
+Evolutionary rescue occurs when an initially maladapted population adapts via advantageous mutations before going extinct. While theoretical models often treat populations as homogeneous, real populations feature distinct age structures. This project extends a standard discrete-time model of evolutionary rescue to include juvenile and adult life stages. We simulate population trajectories to evaluate how mutations affecting stage-specific survival rates or reproduction rates influence the probability of evolutionary rescue. Based on our findings we suggest that a new mutation is most effective (in terms of having the biggest effect on the rescue probability) when increasing juvenile survival rather than adult survival or reproduction.
 
 # Introduction
 
@@ -73,7 +73,7 @@ The model relies on the following parameters and variables:
 
 ## Simulating a Single Generation
 
-The following code chunk defines `simulate_one_gen()`, which advances the population by one discrete generation while incorporating demographic stochasticity. Wild-type adults produce Poisson-distributed numbers of wild-type juveniles (mean $N_a R_a (1 - \mu)$) and newly mutated juveniles (mean $N_a R_a \mu$). Total mutant juveniles are the sum of these de novo mutants and Poisson-distributed offspring from existing mutant adults (mean $N_{aM} R_{aM}$). For both genotypes, the number of adults in the next generation is the sum of two independent binomial draws: surviving juveniles who mature into adults—$\text{Binomial}(N_j, S_j)$ for wild types and $\text{Binomial}(N_{jM}, S_{jM})$ for mutants—and surviving adults from the previous generation—$\text{Binomial}(N_a, S_a)$ and $\text{Binomial}(N_{aM}, S_{aM})$, respectively.
+The following code chunk defines `simulate_one_gen()`, which advances the population by one discrete generation while incorporating demographic stochasticity. Wild-type adults produce Poisson-distributed numbers of wild-type juveniles (mean $N_a R_a (1 - \mu)$\$N_a R_a (1 - \\mu)\$) and newly mutated juveniles (mean $N_a R_a \mu$). Total mutant juveniles are the sum of these de novo mutants and Poisson-distributed offspring from existing mutant adults (mean $N_{aM} R_{aM}$). For both genotypes, the number of adults in the next generation is the sum of two independent binomial draws: surviving juveniles who mature into adults—$\text{Binomial}(N_j, S_j)$ for wild types and $\text{Binomial}(N_{jM}, S_{jM})$ for mutants—and surviving adults from the previous generation—$\text{Binomial}(N_a, S_a)$ and $\text{Binomial}(N_{aM}, S_{aM})$, respectively.
 
 ### "Simulate_one_gen"-function
 
@@ -610,9 +610,9 @@ print(Plot_Survcompare)
 
 ```
 
-Using a Scatter plot we plot the rescue probabilities of the whole population with varying survival rates. The only parameter that varies is the survival rates of either the Adults or the mutants. In this simulations the mutation does not effect the Reproduction rate meaning it is the same as the wildtype R = 2. The Wildtypes are the first data points marked in maroon and dark blue. Every data point after these initial points (moving to the left on the x axis) is a mutant.
+Using a Scatter plot we plot the rescue probabilities of the whole population with varying survival probabilities. In this simulations the mutation does not effect the Reproduction rate. The Wild types are the first data points marked in maroon and dark blue. Every data point after these initial points (moving to the left on the x axis) is a mutant.
 
-The First point (left most point) in both the juveniles and adults graph is the Wild type individual. As you move towards the right on the X axis the survival rate is increased by a factor of 0.05. The Y axis shows the mean rescue probability over 1000 replicates with the specific parameters. We can see a steeper curve when the survival rate of the juveniles is modified compared to when we modify the survival rate of the adults. The highest simulated rescue probability occurs when you double the survival rate of the juveniles rescue probability of 0.754. when we double the survival rate of the adults we observe a lower rescue probability of 0.625. When modifying the juvenile survival rates we see the first increase in rescue probability after 5 increments. compared to the adults when we already observe an increase after 4 increments. In both graphs we observe little drop in survival probabilites as we near the final simulation (adults 5th data point from the right, juveniles 2nd data point from the right)
+The Y axis shows the mean rescue probability over 1000 replicates with the specific parameters. The highest simulated rescue probability occurs when you double the survival probability of the juveniles (rescue probability of 0.754. when we double the survival rate of the adults we observe a lower rescue probability of 0.625. When modifying the juvenile survival rates we see the first increase in rescue probability after 5 increments. compared to the adults when we already observe an increase after 4 increments.
 
 ## Mutants with increased Survival vs. Reproduction
 
