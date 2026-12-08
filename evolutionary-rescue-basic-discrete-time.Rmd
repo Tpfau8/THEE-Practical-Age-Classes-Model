@@ -14,7 +14,7 @@ Evolutionary rescue occurs when an initially maladapted population adapts via ad
 
 # Introduction
 
-When a sudden environmental change occurs, a population may become unfit and experience rapid decline[citation]. If a beneficial mutation arises and spreads fast enough to outcompete the declining wild type, the population can avoid extinction—a process known as evolutionary rescue[citation].
+When a sudden environmental change occurs, a population may become unfit and experience rapid decline[citation]. If a beneficial mutation arises and spreads fast enough to outcompete the declining wild type, the population can avoid extinction this process can be described as evolutionary rescue.
 
 While basic models of evolutionary rescue are well-established, they rarely account for the demographic realities of stage-structured populations. Other models that try and predict or forecast ecological responses sometimes leave out age structure (Botsford et al-2011) we find age structures to be an important and interesting part of natural populations and would like to implement it into an evolutionary rescue model. Our research question is: **How does age structure (specifically, juvenile versus adult life stages) influence the probability of evolutionary rescue when mutations provide stage-specific advantages?** This is an interesting question because in natural populations, environmental stressors and genetic adaptations often disproportionately affect specific life stages. By separating survival and reproduction into juvenile and adult phases, we can investigate whether a survival advantage in adults is more effective at driving evolutionary rescue than a survival advantage in juveniles, or how these compare to reproductive advantages.
 
@@ -51,7 +51,7 @@ We model a haploid population with two distinct life stages: juveniles and adult
 The model relies on the following parameters and variables:
 
 | Parameter / Variable | Description |
-|:-----------------------------------|:-----------------------------------|
+|:---|:---|
 | `N_j`, `N_a` ($N_j$, $N_a$) | Current population size of wild-type juveniles and adults |
 | `N_jM`, `N_aM` ($N_{jM}$, $N_{aM}$) | Current population size of mutant juveniles and adults |
 | `N_j0`, `N_a0` ($N_{j0}$, $N_{a0}$) | Initial population size of wild-type juveniles and adults at $t = 0$ |
@@ -256,7 +256,7 @@ Mutations in nature can alter reproductive output, survival probabilities, or bo
 
 Because survival and reproduction affect population growth on different scales, we compare parameter combinations using the dominant eigenvalue ($\lambda$). We conduct a two-dimensional parameter sweep in which reproduction multipliers (`repro_mult`, ranging from $1.0$ to $1.5$ in steps of $0.05$) and joint survival multipliers (`surv_mult`, ranging from $1.0$ to $1.2$ in steps of $0.02$, applied simultaneously to juvenile and adult WT survival) act together across all $11 \times 11 = 121$ grid combinations. These `surv_mult`s and `repro_mult`s act in the same way as the `stage_surv_mult` from before so that you get the parameters of the mutated population by multiplying the parameters of the WT-Population with them. The asymmetric multiplier ranges were chosen so that the upper ends of both axes yield comparable mutant growth rates ($\lambda$). This ensures that both axes span comparable ranges of mutant growth rates ($\lambda_{mut}$), allowing a better visual comparison.
 
-For each grid combination, we perform $10,000$ stochastic replicate simulations. The definition of "rescued" is the same as above. The following code chunk runs this two-dimensional parameter sweep and exports the summarized results to `Data/r_vs_s_summary.csv` for fast plotting during document compilation. 
+For each grid combination, we perform $10,000$ stochastic replicate simulations. The definition of "rescued" is the same as above. The following code chunk runs this two-dimensional parameter sweep and exports the summarized results to `Data/r_vs_s_summary.csv` for fast plotting during document compilation.
 
 ```{r, eval=FALSE}
 # Set random seed so the pre-computed simulation grid is reproducible if run standalone
@@ -764,6 +764,6 @@ The isoclines help us with this conclusion as all the rectangles along an isocli
 
 P.H. Leslie, On the Use of Matrices in Certain Population Mathematics (1945), DOI link: <https://doi.org/10.1093/biomet/33.3.183>
 
-H.A. Orr & R.I. Unckless, Population Extinction and the Genetics of Adaptation (2008), DOI link: https://doi.org/10.1086/58946
+H.A. Orr & R.I. Unckless, Population Extinction and the Genetics of Adaptation (2008), DOI link: <https://doi.org/10.1086/58946>
 
 J. Wiedenmann, M. Fujiwara, M. Mangel, Transient population dynamics and viable stage or age distributions for effective conservation and recovery (2009), DOI link: <https://doi.org/10.1016/j.biocon.2009.07.031>
