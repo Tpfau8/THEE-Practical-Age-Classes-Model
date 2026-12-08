@@ -75,7 +75,6 @@ The model relies on the following parameters and variables:
 
 The following code chunk defines `simulate_one_gen()`, which advances the population by one discrete generation while incorporating demographic stochasticity. Wild-type adults produce Poisson-distributed numbers of wild-type juveniles (mean $N_a R_a (1 - \mu)$) and newly mutated juveniles (mean $N_a R_a \mu$). Total mutant juveniles are the sum of these de novo mutants and Poisson-distributed offspring from existing mutant adults (mean $N_{aM} R_{aM}$). For both genotypes, the number of adults in the next generation is the sum of two independent binomial draws: surviving juveniles who mature into adults—$\text{Binomial}(N_j, S_j)$ for wild types and $\text{Binomial}(N_{jM}, S_{jM})$ for mutants—and surviving adults from the previous generation—$\text{Binomial}(N_a, S_a)$ and $\text{Binomial}(N_{aM}, S_{aM})$, respectively.
 
-
 ### "Simulate_one_gen"-function
 
 ```{r}
@@ -139,6 +138,8 @@ simulate_pop <- function(N_j0, N_a0, N_j0M, N_a0M, R_a, R_aM, S_j, S_jM, S_a, S_
   return(pop_matrix)
 }
 ```
+
+## Interlude about Leslie-matrices and dominant eigenvalues
 
 ## Comparing Juvenile vs. Adult Survival Rate Increase in Mutants
 
@@ -517,11 +518,13 @@ write.csv(isocline_results, "Data/isocline_results.csv", row.names = FALSE)
 
 # Results
 
-## Plotting the population trajectories
+## Example of a Population Trajectory
 
-You can use this plot to show how the population will develop over time. You can mess around with parameters or simply run it to see that both extinction and rescue do happen. We do not use this plot to draw any conclusions or discuss results, it simply is here to help with visualization.
+Here is a plot that visualized a potential population trajectory where evolutionary rescue happens. We do not use this plot to draw any conclusions or discuss results, it simply is here to help with visualization and understanding.
 
-```{r echo=FALSE}
+```{r echo=FALSE, fig.cap="Fig. 2: Example of a population trajectory where a mutation rescues the population from extinction"}
+
+set.seed(123)
 
 # define the parameters under which we want to simulate the population trajectory
 N_j0 <- 50
@@ -529,9 +532,9 @@ N_a0 <- 50
 N_j0M <- 0
 N_a0M <- 0
 R_a <- 2
-R_aM <- 2.5
+R_aM <- 2
 S_j <- 0.2
-S_jM <- 0.2
+S_jM <- 0.4
 S_a <- 0.5
 S_aM <- 0.5
 mu <- 0.01
@@ -574,9 +577,9 @@ ggplot(df_long, aes(x = Generation, y = Population_Size, color = Age_Class, line
 
 ```
 
-## Plotting Comparing the effect of increasing Juvenile Survival rates vs increasing Adults survival rates on Evolutionary rescue.
+## Mutants with Increased Juvenile Survival vs. Adult Survival
 
-```{r fig.cap="Fig. 2: Evolutionary rescue probabilities across varying survival rates. Parameters: N_j0=50, N_a0=50, N_j0M=0, N_a0M=0, R_a=2, R_aM=2, S_j=0.2, S_a=0.5, mu=0.01, t_max=1000, 1000 replicates."}
+```{r fig.cap="Fig. 3: Evolutionary rescue probabilities across varying survival rates. Parameters: N_j0=50, N_a0=50, N_j0M=0, N_a0M=0, R_a=2, R_aM=2, S_j=0.2, S_a=0.5, mu=0.01, t_max=1000, 1000 replicates."}
 
 
 # load the data
@@ -607,7 +610,7 @@ Using a Scatter plot we plot the rescue probabilities of the whole population wi
 
 The First point (left most point) in both the juveniles and adults graph is the Wild type individual. As you move towards the right on the X axis the survival rate is increased by a factor of 0.05. The Y axis shows the mean rescue probability over 1000 replicates with the specific parameters. We can see a steeper curve when the survival rate of the juveniles is modified compared to when we modify the survival rate of the adults. The highest simulated rescue probability occurs when you double the survival rate of the juveniles rescue probability of 0.754. when we double the survival rate of the adults we observe a lower rescue probability of 0.625. When modifying the juvenile survival rates we see the first increase in rescue probability after 5 increments. compared to the adults when we already observe an increase after 4 increments. In both graphs we observe little drop in survival probabilites as we near the final simulation (adults 5th data point from the right, juveniles 2nd data point from the right)
 
-## Effect of Mutated Reproduction vs. Survival on Evolutionary Rescue
+## Mutants with increased Survival vs. Reproduction
 
 To visualize how simultaneous increases in mutant reproduction ($R_{aM}$) and stage survival ($S_{aM}$ and $S_{jM}$) influence evolutionary rescue, we plot the empirical rescue probabilities from our two-dimensional parameter sweep as a heatmap overlaid with analytical mutant growth-rate isoclines ($\lambda_{\text{mut}} = 1.0, 1.05, 1.10$). Because both survival stages scale by the same multiplier ($S_{jM} / S_{aM} = S_j / S_a$), rearranging the characteristic equation of the mutant Leslie matrix (Otto & Day, 2007) gives the exact mutant adult survival probability required to achieve a target growth rate $\lambda_{\text{mut}}$ for any given mutant reproduction rate $R_{aM}$:
 
@@ -980,10 +983,6 @@ Figure 5 shows that applying the unstructured Orr & Unckless approximation direc
 
 # Discussion
 
-![](Plots/Plot_Survcompare_Main.png)
-
-fig 1. Varying selection coefficients on mutant Adults vs Juveniles. Effect on juveniles seemingly larger.
-
 Is the effect on evolutionary rescue greater when we increase adult or juvenile survival probability?
 
 From our plot we could conclude that increased Mutant Juvenile Survival Probabilities have a greater effect than increased Mutant Adult survival probabilities.
@@ -999,8 +998,6 @@ Another interesting data point in fig 1 is the point with the highest mutant adu
 Imagine a hypothetical scenario based on our simulations. You as someone who is interested in consvering this population are using the survival probability of adults as a measure to deem if a population can be considered safe from extinction. A large effect mutation has arisen which leads to the adult survival probability of 0.975. 97.5% of the Adult population ends up surviving and you as the researcher thus fulfilling the metric that you use to deem a population stable. In the long run how ever there is still a 40% chance that this population may still go extinct (as the rescue probability with these parameters is at around 60%). It would therefore still be important if you had the resources to consider aiding other parts of the population to increase the chances of survival even more.
 
 It is important to not a "doubling" of survival probability's is biologically unrealistic. A singular mutation would likely not be able to have such a large effect on the survival probability of juvenile individuals.
-
-![](Plots/Survival%20Reproduction%20comparison%20Plot.png)
 
 fig 2. Comparing
 
