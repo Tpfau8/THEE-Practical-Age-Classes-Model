@@ -16,7 +16,7 @@ Evolutionary rescue occurs when an initially maladapted population adapts via ad
 
 When a sudden environmental change occurs, a population may become unfit and experience rapid decline[citation]. If a beneficial mutation arises and spreads fast enough to outcompete the declining wild type, the population can avoid extinction—a process known as evolutionary rescue[citation].
 
-While basic models of evolutionary rescue are well-established, they rarely account for the demographic realities of stage-structured populations. Our research question is: **How does age structure (specifically, juvenile versus adult life stages) influence the probability of evolutionary rescue when mutations provide stage-specific advantages?** This is an interesting question because in natural populations, environmental stressors and genetic adaptations often disproportionately affect specific life stages. By separating survival and reproduction into juvenile and adult phases, we can investigate whether a survival advantage in adults is more effective at driving evolutionary rescue than a survival advantage in juveniles, or how these compare to reproductive advantages.
+While basic models of evolutionary rescue are well-established, they rarely account for the demographic realities of stage-structured populations. Other models that try and predict or forecast ecological responses sometimes leave out age structure (Botsford et al-2011) we find age structures to be an important and interesting part of natural populations and would like to implement it into an evolutionary rescue model. Our research question is: **How does age structure (specifically, juvenile versus adult life stages) influence the probability of evolutionary rescue when mutations provide stage-specific advantages?** This is an interesting question because in natural populations, environmental stressors and genetic adaptations often disproportionately affect specific life stages. By separating survival and reproduction into juvenile and adult phases, we can investigate whether a survival advantage in adults is more effective at driving evolutionary rescue than a survival advantage in juveniles, or how these compare to reproductive advantages.
 
 # Model & Methods
 
@@ -73,7 +73,7 @@ The model relies on the following parameters and variables:
 
 ## Simulating a Single Generation
 
-The following code chunk defines `simulate_one_gen()`, which advances the population by one discrete generation while incorporating demographic stochasticity. Wild-type adults produce Poisson-distributed numbers of wild-type juveniles (mean $N_a R_a (1 - \mu)$\$N_a R_a (1 - \\mu)\$) and newly mutated juveniles (mean $N_a R_a \mu$). Total mutant juveniles are the sum of these de novo mutants and Poisson-distributed offspring from existing mutant adults (mean $N_{aM} R_{aM}$). For both genotypes, the number of adults in the next generation is the sum of two independent binomial draws: surviving juveniles who mature into adults—$\text{Binomial}(N_j, S_j)$ for wild types and $\text{Binomial}(N_{jM}, S_{jM})$ for mutants—and surviving adults from the previous generation—$\text{Binomial}(N_a, S_a)$ and $\text{Binomial}(N_{aM}, S_{aM})$, respectively.
+The following code chunk defines `simulate_one_gen()`, which advances the population by one discrete generation while incorporating demographic stochasticity. Wild-type adults produce Poisson-distributed numbers of wild-type juveniles (mean $N_a R_a (1 - \mu)$\$N_a R_a (1 - \\mu)\$\$N_a R_a (1 - \\mu)\$) and newly mutated juveniles (mean $N_a R_a \mu$). Total mutant juveniles are the sum of these de novo mutants and Poisson-distributed offspring from existing mutant adults (mean $N_{aM} R_{aM}$). For both genotypes, the number of adults in the next generation is the sum of two independent binomial draws: surviving juveniles who mature into adults—$\text{Binomial}(N_j, S_j)$ for wild types and $\text{Binomial}(N_{jM}, S_{jM})$ for mutants—and surviving adults from the previous generation—$\text{Binomial}(N_a, S_a)$ and $\text{Binomial}(N_{aM}, S_{aM})$, respectively.
 
 ### "Simulate_one_gen"-function
 
@@ -1032,3 +1032,5 @@ The isoclines help us with this conclusion as all the rectangles along an isocli
 # References
 
 P.H. Leslie, On the Use of Matrices in Certain Population Mathematics (1945), DOI link: <https://doi.org/10.1093/biomet/33.3.183>
+
+J. Wiedenmann, M. Fujiwara, M. Mangel, Transient population dynamics and viable stage or age distributions for effective conservation and recovery (2009) DOI link: <https://doi.org/10.1016/j.biocon.2009.07.031>
