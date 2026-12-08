@@ -14,7 +14,7 @@ Evolutionary rescue occurs when an initially maladapted population adapts via ad
 
 # Introduction
 
-When a sudden environmental change occurs, a population may become unfit and experience rapid decline. If a beneficial mutation arises and spreads fast enough to outcompete the declining wild type, the population can avoid extinction this process can be described as evolutionary rescue.
+When a sudden environmental change occurs, a population may become unfit and experience rapid decline[citation]. If a beneficial mutation arises and spreads fast enough to outcompete the declining wild type, the population can avoid extinction—a process known as evolutionary rescue[citation].
 
 While basic models of evolutionary rescue are well-established, they rarely account for the demographic realities of stage-structured populations. Other models that try and predict or forecast ecological responses sometimes leave out age structure (Botsford et al-2011) we find age structures to be an important and interesting part of natural populations and would like to implement it into an evolutionary rescue model. Our research question is: **How does age structure (specifically, juvenile versus adult life stages) influence the probability of evolutionary rescue when mutations provide stage-specific advantages?** This is an interesting question because in natural populations, environmental stressors and genetic adaptations often disproportionately affect specific life stages. By separating survival and reproduction into juvenile and adult phases, we can investigate whether a survival advantage in adults is more effective at driving evolutionary rescue than a survival advantage in juveniles, or how these compare to reproductive advantages.
 
@@ -73,7 +73,7 @@ The model relies on the following parameters and variables:
 
 ## Simulating a Single Generation
 
-The following code chunk defines `simulate_one_gen()`, which advances the population by one discrete generation while incorporating demographic stochasticity. Wild-type adults produce Poisson-distributed numbers of wild-type juveniles (mean $N_a R_a (1 - \mu)$\$N_a R_a (1 - \\mu)\$\$N_a R_a (1 - \\mu)\$\$N_a R_a (1 - \\mu)\$) and newly mutated juveniles (mean $N_a R_a \mu$). Total mutant juveniles are the sum of these de novo mutants and Poisson-distributed offspring from existing mutant adults (mean $N_{aM} R_{aM}$). For both genotypes, the number of adults in the next generation is the sum of two independent binomial draws: surviving juveniles who mature into adults—$\text{Binomial}(N_j, S_j)$ for wild types and $\text{Binomial}(N_{jM}, S_{jM})$ for mutants—and surviving adults from the previous generation—$\text{Binomial}(N_a, S_a)$ and $\text{Binomial}(N_{aM}, S_{aM})$, respectively.
+The following code chunk defines `simulate_one_gen()`, which advances the population by one discrete generation while incorporating demographic stochasticity. Wild-type adults produce Poisson-distributed numbers of wild-type juveniles (mean $N_a R_a (1 - \mu)$\$N_a R_a (1 - \\mu)\$\$N_a R_a (1 - \\mu)\$) and newly mutated juveniles (mean $N_a R_a \mu$). Total mutant juveniles are the sum of these de novo mutants and Poisson-distributed offspring from existing mutant adults (mean $N_{aM} R_{aM}$). For both genotypes, the number of adults in the next generation is the sum of two independent binomial draws: surviving juveniles who mature into adults—$\text{Binomial}(N_j, S_j)$ for wild types and $\text{Binomial}(N_{jM}, S_{jM})$ for mutants—and surviving adults from the previous generation—$\text{Binomial}(N_a, S_a)$ and $\text{Binomial}(N_{aM}, S_{aM})$, respectively.
 
 ### "Simulate_one_gen"-function
 
@@ -256,7 +256,7 @@ Mutations in nature can alter reproductive output, survival probabilities, or bo
 
 Because survival and reproduction affect population growth on different scales, we compare parameter combinations using the dominant eigenvalue ($\lambda$). We conduct a two-dimensional parameter sweep in which reproduction multipliers (`repro_mult`, ranging from $1.0$ to $1.5$ in steps of $0.05$) and joint survival multipliers (`surv_mult`, ranging from $1.0$ to $1.2$ in steps of $0.02$, applied simultaneously to juvenile and adult WT survival) act together across all $11 \times 11 = 121$ grid combinations. These `surv_mult`s and `repro_mult`s act in the same way as the `stage_surv_mult` from before so that you get the parameters of the mutated population by multiplying the parameters of the WT-Population with them. The asymmetric multiplier ranges were chosen so that the upper ends of both axes yield comparable mutant growth rates ($\lambda$). This ensures that both axes span comparable ranges of mutant growth rates ($\lambda_{mut}$), allowing a better visual comparison.
 
-For each grid combination, we perform $10,000$ stochastic replicate simulations. The definition of "rescued" is the same as above. The following code chunk runs this two-dimensional parameter sweep and exports the summarized results to `Data/r_vs_s_summary.csv` for fast plotting during document compilation.
+For each grid combination, we perform $10,000$ stochastic replicate simulations. The definition of "rescued" is the same as above. The following code chunk runs this two-dimensional parameter sweep and exports the summarized results to `Data/r_vs_s_summary.csv` for fast plotting during document compilation. 
 
 ```{r, eval=FALSE}
 # Set random seed so the pre-computed simulation grid is reproducible if run standalone
@@ -379,7 +379,7 @@ write.csv(r_vs_s_summary, "Data/r_vs_s_summary.csv", row.names = FALSE)
 
 Here is a plot that visualized a potential population trajectory where evolutionary rescue happens. We do not use this plot to draw any conclusions or discuss results, it simply is here to help with visualization and understanding.
 
-```{r echo=FALSE, fig.cap="Fig. 2: Example of a population trajectory where a mutation rescues the population from extinction, N_j0=50, N_a0=50, N_j0M=0, N_a0M=0, R_a=2, R_aM=2, s_j= 0.2 S_jm=0.4, S_a, s_am =0.5, mu=0.01, t_max=1000  "}
+```{r echo=FALSE, fig.cap="Fig. 2: Example of a population trajectory where a mutation rescues the population from extinction"}
 
 set.seed(123)
 
@@ -436,7 +436,7 @@ ggplot(df_long, aes(x = Generation, y = Population_Size, color = Age_Class, line
 
 ## Mutants with Increased Juvenile Survival vs. Adult Survival
 
-```{r, echo=FALSE, fig.cap="Fig. 3: Increased mutant juvenile survival probability has a greater effect on evolutionary rescue. Parameters: N_j0=50, N_a0=50, N_j0M=0, N_a0M=0, R_a=2, R_aM=2, S_j=0.2, S_a=0.5, mu=0.01, t_max=1000, 1000 replicates."}
+```{r, echo=FALSE, fig.cap="Fig. 3: Evolutionary rescue probabilities across varying survival rates. Parameters: N_j0=50, N_a0=50, N_j0M=0, N_a0M=0, R_a=2, R_aM=2, S_j=0.2, S_a=0.5, mu=0.01, t_max=1000, 1000 replicates."}
 
 
 # load the data
@@ -559,7 +559,7 @@ Figure 3 shows how empirical evolutionary rescue probability varies across mutan
 
 ## Comparing Simulated Rescue to Calculated Rescue
 
-In a classical unstructured discrete-time model of evolutionary rescue, the probability of rescue from de novo mutations is approximated by (Orr & Unckless, 2008, 2014):
+In a classical unstructured discrete-time model of evolutionary rescue, the probability of rescue from de novo mutations is approximated by (Orr & Unckless - 2008):
 
 $$P_{\text{new}} = 1 - \exp\!\left(-\frac{2 N_0 u (s - r)}{r}\right)$$
 
@@ -734,6 +734,8 @@ Imagine a hypothetical scenario based on our simulations. You as someone who is 
 
 It is important to not a "doubling" of survival probability's is biologically unrealistic. A singular mutation would likely not be able to have such a large effect on the survival probability of juvenile individuals.
 
+fig 2. Comparing
+
 The goal of our heat map was to see whether increasing either reproduction rate or survival probability had a greater effect on the rescue probability. Compared to our first analysis, here we ask the question of whether the function of the mutation / where the mutation acts matters.
 
 A heat map is helpful as it allows us to compare low reproduction rates with high survival probabilitys, high reproduction rates with low survival probabilitys etc. We expected that a mutation of one function may be able to compensate another, for example if you have an introduced mutation that only minimally effects the survival probability if having a mutation that greatly effects the reproduction rate can compensate this minimal effect. The other interesting data we can observe in our graph is how mutant reproduction rates effect the population as before in our first analysis we only changed the survival probabilitys and our mutant population had the same reproduction rates as the wild type.
@@ -748,12 +750,20 @@ The isoclines help us with this conclusion as all the rectangles along an isocli
 
   is there more "high rescue prob" squares in one of the axis? what does this say about our model? what could changing the model do / adding more age classes. more of a discussion on what could be done in the future.
 
-### Take home message
+### **points still to be added to discussion**
+
+- CLEAR QUESTION –\> ANSWER. at the moment the discussion is more general ideas not yet answering our question. We would like to do this together and have yet to have time to do this
+
+- literature analysis, some of the points I mentioned are based of the papers I read but i have not cited them accurately
+
+- what does this say about our model? can we explain why data was simulated the way it was
+
+- what could changing the model do / adding more age classes. more of a discussion on what could be done in the future.
 
 # References
 
 P.H. Leslie, On the Use of Matrices in Certain Population Mathematics (1945), DOI link: <https://doi.org/10.1093/biomet/33.3.183>
 
-J. Wiedenmann, M. Fujiwara, M. Mangel, Transient population dynamics and viable stage or age distributions for effective conservation and recovery (2009) DOI link: <https://doi.org/10.1016/j.biocon.2009.07.031>
+H.A. Orr & R.I. Unckless, Population Extinction and the Genetics of Adaptation (2008), DOI link: https://doi.org/10.1086/58946
 
-L W.Botsford et al,Importance of age structure in models of the response of upper trophic levels to fishing and climate change (2011) DOI link: <https://doi.org/10.1016/j.biocon.2009.07.031>
+J. Wiedenmann, M. Fujiwara, M. Mangel, Transient population dynamics and viable stage or age distributions for effective conservation and recovery (2009), DOI link: <https://doi.org/10.1016/j.biocon.2009.07.031>
