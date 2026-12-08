@@ -18,7 +18,8 @@ Reproduction vs. survival: comparing whether mutations that increase reproductiv
 To run the analysis you need:
 R and RStudio
 The following R packages: ggplot2, dplyr, tidyr, patchwork
-If these packages are not installed, the relevant code chunks in the R Markdown file include commented-out install.packages() calls that you can uncomment and run.
+Make Sure to install these packages before using the file. 
+
 
 
 
@@ -27,9 +28,9 @@ If these packages are not installed, the relevant code chunks in the R Markdown 
 the main file is: evolutionary-rescue-basic-discrete-time.Rmd this is the main R Markdown document containing the full model, analyses, plots, and discussion.
 A knitted version evolutionary-rescue-basic-discrete-time.html is also provided
 
-The Other 4 folders in our repository are 
+The 4 folders in our repository are 
 - AI usage: this folder contains all the AI prompts that were used in this project
-- Data: this folder contains the raw data in the form of csv files
+- Data: this folder contains the raw data in the form of csv files which is generated in the code and then used in the plots  
 - Papers: this folder contains links to papers we used in our literature analysis
 - plots: this folder contains the generated plots as png files.
 
