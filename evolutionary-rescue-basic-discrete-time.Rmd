@@ -141,6 +141,14 @@ simulate_pop <- function(N_j0, N_a0, N_j0M, N_a0M, R_a, R_aM, S_j, S_jM, S_a, S_
 
 ## Interlude about Leslie-matrices and dominant eigenvalues
 
+The Reproduction rate(s) and survival probabilities defining the dynamics of an age-structured population can be put into a so called Leslie-matrix (See below). To get the number of individuals in the next generation the vector containing the number of individuals in each age-class is multiplied with this matrix. To know how the overall population will develop in the long-run one can calculate the so called dominant eigenvalue. So after some time, when the age-distribution is in equilibium, one could approximate the number of individuals in the next generation by just multiplying it with this dominant eigenvalue ($\lambda$). This $\lambda$ is later used for several different analysis in the report.
+
+$$L = \begin{pmatrix} 0 & R_a \\ S_j & S_a \end{pmatrix}, \qquad \lambda = \frac{S_a + \sqrt{S_a^2 + 4 R_a S_j}}{2}$$
+
+*Note:* Juveniles don't reproduce, thus the zero on the top-left.
+
+Under our baseline wild-type parameters ($R_a = 2$, $S_j = 0.2$, $S_a = 0.5$ ), the wild-type population declines with $\lambda_{\text{WT}} \approx 0.93$ ($\lambda < 1$). A $\lambda > 1$ would mean that the population would grow in the long-run.
+
 ## Comparing Juvenile vs. Adult Survival Rate Increase in Mutants
 
 To determine whether the life stage at which adaptation occurs influences the likelihood of evolutionary rescue, we compare scenarios where the beneficial mutation increases either juvenile survival ($S_j \rightarrow S_{jM}$) or adult survival ($S_a \rightarrow S_{aM}$). For evolutionary rescue to be necessary and possible, the wild-type population must have a sub-critical growth rate ($\lambda < 1$), whereas the mutant must be capable of achieving a supercritical growth rate ($\lambda > 1$). Additional explenation on this can be found in the next sub-chapter "Comparing Mutated Reproduction Rate vs. Mutated Survival Rate".
@@ -246,11 +254,7 @@ write.csv(surv_sweep_summary, "Data/surv_sweep_summary.csv", row.names = FALSE)
 
 Mutations in nature can alter reproductive output, survival probabilities, or both traits simultaneously. To understand how these two life-history traits interact in driving evolutionary rescue, we evaluate combinations of increased adult reproduction ($R_a < R_{aM}$) and simultaneously increased stage survival ($S_j < S_{jM}$ and $S_a < S_{aM}$).
 
-Because survival and reproduction affect population growth on different scales, we compare parameter combinations using the asymptotic per-generation growth rate ($\lambda$), which is the dominant eigenvalue of the $2 \times 2$ Leslie projection matrix:
-
-$$L = \begin{pmatrix} 0 & R_a \\ S_j & S_a \end{pmatrix}, \qquad \lambda = \frac{S_a + \sqrt{S_a^2 + 4 R_a S_j}}{2}$$
-
-Under our baseline wild-type parameters ($R_a = 2$, $S_j = 0.2$, $S_a = 0.5$, $N_{j0} = N_{a0} = 50$, $\mu = 0.01$, $t_{\max} = 1000$), the wild-type population declines with $\lambda_{\text{WT}} \approx 0.93$ ($\lambda < 1$). We conduct a two-dimensional parameter sweep in which reproduction multipliers (`repro_mult`, ranging from $1.0$ to $1.5$ in steps of $0.05$) and joint survival multipliers (`surv_mult`, ranging from $1.0$ to $1.2$ in steps of $0.02$, applied simultaneously to juvenile and adult baseline survival) act together across all $11 \times 11 = 121$ grid combinations. These `surv_mult`'s and `repro_mult`'s act in the same way as the `stage_surv_mult` from before so that you get the parameters of the mutated population by multiplying the parameters of the WT-Population with them. The asymmetric multiplier ranges were chosen so that the upper ends of both axes yield comparable mutant growth rates ($\lambda$): a $1.2\times$ survival increase ($S_{jM} = 0.24$, $S_{aM} = 0.60$) produces $\lambda_{\text{mut}} \approx 1.055$, closely matching the $\lambda_{\text{mut}} \approx 1.064$ produced by a $1.5\times$ reproduction increase ($R_{aM} = 3.0$). This makes it visually more appealing when plotting.
+Because survival and reproduction affect population growth on different scales, we compare parameter combinations using the asymptotic per-generation growth rate ($\lambda$). We conduct a two-dimensional parameter sweep in which reproduction multipliers (`repro_mult`, ranging from $1.0$ to $1.5$ in steps of $0.05$) and joint survival multipliers (`surv_mult`, ranging from $1.0$ to $1.2$ in steps of $0.02$, applied simultaneously to juvenile and adult baseline survival) act together across all $11 \times 11 = 121$ grid combinations. These `surv_mult`s and `repro_mult`s act in the same way as the `stage_surv_mult` from before so that you get the parameters of the mutated population by multiplying the parameters of the WT-Population with them. The asymmetric multiplier ranges were chosen so that the upper ends of both axes yield comparable mutant growth rates ($\lambda$): a $1.2\times$ survival increase ($S_{jM} = 0.24$, $S_{aM} = 0.60$) produces $\lambda_{\text{mut}} \approx 1.055$, closely matching the $\lambda_{\text{mut}} \approx 1.064$ produced by a $1.5\times$ reproduction increase ($R_{aM} = 3.0$). This ensures that both axes span comparable ranges of mutant growth rates ($\lambda_{mut}$), allowing a better visual comparison.
 
 For each grid combination, we perform $10,000$ stochastic replicate simulations. A replicate is scored as rescued if the total population size ($N_j + N_a + N_{jM} + N_{aM}$) never drops to zero before $t_{\max} = 1000$, and the empirical rescue probability is calculated as the proportion of rescued replicates. The following code chunk runs this two-dimensional parameter sweep and exports the summarized results to `Data/r_vs_s_summary.csv` for fast plotting during document compilation.
 
@@ -579,7 +583,7 @@ ggplot(df_long, aes(x = Generation, y = Population_Size, color = Age_Class, line
 
 ## Mutants with Increased Juvenile Survival vs. Adult Survival
 
-```{r fig.cap="Fig. 3: Evolutionary rescue probabilities across varying survival rates. Parameters: N_j0=50, N_a0=50, N_j0M=0, N_a0M=0, R_a=2, R_aM=2, S_j=0.2, S_a=0.5, mu=0.01, t_max=1000, 1000 replicates."}
+```{r, echo=FALSE, fig.cap="Fig. 3: Evolutionary rescue probabilities across varying survival rates. Parameters: N_j0=50, N_a0=50, N_j0M=0, N_a0M=0, R_a=2, R_aM=2, S_j=0.2, S_a=0.5, mu=0.01, t_max=1000, 1000 replicates."}
 
 
 # load the data
@@ -700,7 +704,7 @@ ggplot(r_vs_s_summary, aes(x = R_aM, y = S_aM)) +
 
 Figure 3 shows how empirical evolutionary rescue probability varies across mutant reproduction rates (x-axis) and joint mutant survival probabilities for adults (left y-axis) and juveniles (right y-axis), with brighter colors indicating higher rescue probabilities. Below the solid cyan isocline ($\lambda_{\text{mut}} = 1.0$), mutants cannot sustain positive population growth and rescue probabilities remain near zero. Above this threshold, rescue probability increases smoothly along both axes as reproduction and survival probabilities rise.Every point along a given dashed isocline ($\lambda_{\text{mut}} = 1.05$ or $\lambda_{\text{mut}} = 1.10$) shares the same asymptotic mutant growth rate despite combining different values of reproduction and survival. Visually, the color gradient along these constant-$\lambda$ curves appears nearly uniform, suggesting that $\lambda_{\text{mut}}$ explains most of the variation in rescue probability. To test quantitatively whether rescue probability is strictly constant along an isocline—or whether survival and reproduction advantages differ systematically at identical $\lambda_{\text{mut}}$—we next simulate directly along constant-$\lambda$ isoclines.
 
-```{r}
+```{r, echo=FALSE}
 
 # Load pre-computed constant-lambda isocline results from CSV
 isocline_results <- read.csv("Data/isocline_results.csv")
