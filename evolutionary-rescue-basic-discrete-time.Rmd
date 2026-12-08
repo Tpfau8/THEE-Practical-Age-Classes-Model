@@ -10,13 +10,13 @@ output:
 
 # Abstract
 
-Evolutionary rescue occurs when an initially maladapted population adapts via advantageous mutations before going extinct. While theoretical models often treat populations as homogeneous, real populations feature distinct age structures. This project extends a standard discrete-time model of evolutionary rescue to include juvenile and adult life stages. We simulate population trajectories to evaluate how mutations affecting stage-specific survival rates or reproduction rates influence the probability of evolutionary rescue. Based on our findings we suggest that a new mutation is most effective (in terms of having the biggest effect on the rescue probability) when increasing juvenile survival rather than adult survival or reproduction.
+Evolutionary rescue occurs when an initially maladapted population adapts via advantageous mutations before going extinct. While theoretical models often treat populations as homogeneous, real populations feature distinct age structures. This project extends a standard discrete-time model of evolutionary rescue to include juvenile and adult life stages. We simulate population trajectories to evaluate how mutations affecting stage-specific survival rates or reproduction rates influence the probability of evolutionary rescue. Based on our findings we suggest that a new mutation is most effective (in terms of having the biggest effect on the rescue probability with the same effect on the dominant eigenvalue ($\lambda$)) when increasing juvenile survival rather than adult survival or reproduction.
 
 # Introduction
 
-When a sudden environmental change occurs, a population may become unfit and experience rapid decline[citation]. If a beneficial mutation arises and spreads fast enough to outcompete the declining wild type, the population can avoid extinction this process can be described as evolutionary rescue.
+When a sudden environmental change occurs, a population may become unfit and experience rapid decline. If a beneficial mutation arises and spreads fast enough to outcompete the declining wild type, the population can avoid extinction. This process is called evolutionary rescue.
 
-While basic models of evolutionary rescue are well-established, they rarely account for the demographic realities of stage-structured populations. Other models that try and predict or forecast ecological responses sometimes leave out age structure (Botsford et al-2011) we find age structures to be an important and interesting part of natural populations and would like to implement it into an evolutionary rescue model. Our research question is: **How does age structure (specifically, juvenile versus adult life stages) influence the probability of evolutionary rescue when mutations provide stage-specific advantages?** This is an interesting question because in natural populations, environmental stressors and genetic adaptations often disproportionately affect specific life stages. By separating survival and reproduction into juvenile and adult phases, we can investigate whether a survival advantage in adults is more effective at driving evolutionary rescue than a survival advantage in juveniles, or how these compare to reproductive advantages.
+While basic models of evolutionary rescue are well-established, they rarely account for the demographic realities of age-structured populations. Other models that try and predict or forecast ecological responses sometimes leave out age structure (Botsford et al-2011). We find age structures to be an important and interesting part of natural populations and thus implemented it into an evolutionary rescue model. Our research question is: **How does age structure influence the probability of evolutionary rescue when mutations provide stage-specific advantages on survival and / or reproduction?** This is an interesting question because in natural populations, environmental stressors and genetic adaptations often disproportionately affect specific life stages. By separating survival and reproduction into juvenile and adult phases, we can investigate whether a survival advantage in adults is more effective at driving evolutionary rescue than a survival advantage in juveniles, or how these compare to reproductive advantages.
 
 # Model & Methods
 
@@ -34,7 +34,7 @@ set.seed(123)
 
 ## Model Sketch and Life Cycle
 
-```{r life-cycle-sketch, echo=FALSE, out.width="80%", fig.align="center", fig.cap="Fig. 1: Life-cycle diagram of the two-stage haploid evolutionary rescue model, showing reproduction, de novo mutation, and stage-specific survival transitions for wild-type and mutant genotypes."}
+```{r life-cycle-sketch, echo=FALSE, out.width="80%", fig.align="center", fig.cap="Fig. 1: Life-cycle diagram of the two-stage haploid evolutionary rescue model, showing reproduction, mutation, and stage-specific survival transitions for wild-type and mutant genotypes."}
 knitr::include_graphics("Plots/life_cycle_sketch.png")
 ```
 
@@ -51,7 +51,7 @@ We model a haploid population with two distinct life stages: juveniles and adult
 The model relies on the following parameters and variables:
 
 | Parameter / Variable | Description |
-|:---|:---|
+|:-----------------------------------|:-----------------------------------|
 | `N_j`, `N_a` ($N_j$, $N_a$) | Current population size of wild-type juveniles and adults |
 | `N_jM`, `N_aM` ($N_{jM}$, $N_{aM}$) | Current population size of mutant juveniles and adults |
 | `N_j0`, `N_a0` ($N_{j0}$, $N_{a0}$) | Initial population size of wild-type juveniles and adults at $t = 0$ |
@@ -151,9 +151,9 @@ Under our baseline wild-type parameters ($R_a = 2$, $S_j = 0.2$, $S_a = 0.5$ ), 
 
 ## Comparing Juvenile vs. Adult Survival Rate Increase in Mutants
 
-To determine whether the life stage at which adaptation occurs influences the likelihood of evolutionary rescue, we compare scenarios where the beneficial mutation increases either juvenile survival ($S_j \rightarrow S_{jM}$) or adult survival ($S_a \rightarrow S_{aM}$). For evolutionary rescue to be necessary and possible, the wild-type population must have a sub-critical growth rate ($\lambda < 1$), whereas the mutant must be capable of achieving a supercritical growth rate ($\lambda > 1$). Additional explenation on this can be found in the next sub-chapter "Comparing Mutated Reproduction Rate vs. Mutated Survival Rate".
+To determine whether the life stage at which adaptation occurs influences the likelihood of evolutionary rescue, we compare scenarios where the beneficial mutation increases either juvenile survival ($S_j < S_{jM}$) or adult survival ($S_a < S_{aM}$). For evolutionary rescue to be necessary and possible, the wild-type population must have a sub-critical growth rate ($\lambda < 1$), whereas the mutant must be capable of achieving a supercritical growth rate ($\lambda > 1$). Additional explenation on this can be found in the next sub-chapter "Comparing Mutated Reproduction Rate vs. Mutated Survival Rate".
 
-We set baseline wild-type survival parameters ($S_j = 0.2$, $S_a = 0.5$) and adult reproduction ($R_a = 2$). We then systematically vary a selection coefficient multiplier (`stage_surv_mult`) from 1.0 to 2.0 in steps of 0.05. What the `stage_surv_mult` stage_surv_mult does, is that you get the survival probability of either the mutant adults or mutant juveniles by multiplying it with the survival probability of the WT age-class. For this specific comparison the mutants have either an increased survival probability for adults or juveniles (never both). For each parameter combination, we run 1,000 stochastic replicate simulations up to $t_{\text{max}} = 1000$ generations. A simulation is scored as rescued if the minimum recorded total population size does not drop to zero. From these runs, we calculate the empirical rescue probability across the range of different `stage_surv_mult`and on which age-class it's acting on to compare the impact on evolutionary rescue. State what the potential outcomes are.
+We set baseline wild-type survival parameters ($S_j = 0.2$, $S_a = 0.5$) and adult reproduction ($R_a = 2$). We then systematically vary a selection coefficient multiplier (`stage_surv_mult`) from 1.0 to 2.0 in steps of 0.05. What the `stage_surv_mult` stage_surv_mult does, is that you get the survival probability of either the mutant adults or mutant juveniles by multiplying it with the survival probability of the WT age-class. For this specific comparison the mutants have either an increased survival probability for adults or juveniles (never both). For each parameter combination, we run 1,000 stochastic replicate simulations up to $t_{\text{max}} = 1000$ generations. A simulation is scored as rescued if the minimum recorded total population size does not drop to zero. From these runs, we calculate the empirical rescue probability across the range of different `stage_surv_mult`and on which age-class it's acting on to compare the impact on evolutionary rescue.
 
 ```{r, eval=FALSE}
 set.seed(123) # setting a seed 
@@ -379,7 +379,7 @@ write.csv(r_vs_s_summary, "Data/r_vs_s_summary.csv", row.names = FALSE)
 
 Here is a plot that visualized a potential population trajectory where evolutionary rescue happens. We do not use this plot to draw any conclusions or discuss results, it simply is here to help with visualization and understanding.
 
-```{r echo=FALSE, fig.cap="Fig. 2: Example of a population trajectory where a mutation rescues the population from extinction"}
+```{r echo=FALSE, fig.cap="Fig. 2: Example of a population trajectory where a mutation rescues the population from extinction, N_j0=50, N_a0=50, N_j0M=0, N_a0M=0, R_a = R_aM=2, s_j= 0.2, S_jm=0.4, S_a = S_am =0.5, mu=0.01, t_max=1000"}
 
 set.seed(123)
 
@@ -463,9 +463,9 @@ print(Plot_Survcompare)
 
 ```
 
-Using a Scatter plot we plot the rescue probabilities of the whole population with varying survival probabilities. In this simulations the mutation does not effect the Reproduction rate. The Wild types are the first data points marked in maroon and dark blue. Every data point after these initial points (moving to the left on the x axis) is a mutant.
+Using a Scatter plot we plot the rescue probabilities of the whole population with varying survival probabilities. In this simulations the mutation does not effect the Reproduction rate. The first data points marked in maroon and dark blue are simulations where the mutants have exactly the same survival probabilities as the WT-Population. For every data point after these initial points (moving to the right on the x axis) this is not the case and mutants have either higher juvenile- or adult survival.
 
-The Y axis shows the mean rescue probability over 1000 replicates with the specific parameters. The highest simulated rescue probability occurs when you double the survival probability of the juveniles (rescue probability of 0.754. when we double the survival rate of the adults we observe a lower rescue probability of 0.625. When modifying the juvenile survival rates we see the first increase in rescue probability after 5 increments. compared to the adults when we already observe an increase after 4 increments. (Tobias Pfau)
+The Y axis shows the mean rescue probability over 1000 replicates with the specific parameters. The highest simulated rescue probability occurs when you double the survival probability of the juveniles. When we double the survival rate of the adults we observe a lower rescue probability. When modifying the juvenile survival rates we see the first increase in rescue probability after 5 increments. compared to the adults when we already observe an increase after 4 increments. (Tobias Pfau)
 
 ## Mutants with increased Survival vs. Reproduction
 
