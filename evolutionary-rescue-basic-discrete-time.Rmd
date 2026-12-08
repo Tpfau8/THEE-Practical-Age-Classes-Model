@@ -147,7 +147,7 @@ $$L = \begin{pmatrix} 0 & R_a \\ S_j & S_a \end{pmatrix}, \qquad \lambda = \frac
 
 *Note:* Juveniles don't reproduce, thus the zero on the top-left.
 
-Under our baseline wild-type parameters ($R_a = 2$, $S_j = 0.2$, $S_a = 0.5$ ), the wild-type population declines with $\lambda_{\text{WT}} \approx 0.93$ ($\lambda < 1$). A $\lambda > 1$ would mean that the population would grow in the long-run. The dominant eigenvalue is later used in several different analyses we conducted.
+Under our baseline wild-type parameters ($R_a = 2$, $S_j = 0.2$, $S_a = 0.5$ ), the wild-type population declines with $\lambda_{\text{WT}} \approx 0.93$ ($\lambda < 1$) per time step. A $\lambda > 1$ would mean that the population would grow in the long-run. The dominant eigenvalue is later used in several different analyses we conducted. (Leslie - 1945)
 
 ## Comparing Juvenile vs. Adult Survival Rate Increase in Mutants
 
@@ -1028,3 +1028,7 @@ The isoclines help us with this conclusion as all the rectangles along an isocli
 - what does this say about our model? can we explain why data was simulated the way it was
 
 - what could changing the model do / adding more age classes. more of a discussion on what could be done in the future.
+
+# References
+
+P.H. Leslie, On the Use of Matrices in Certain Population Mathematics, DOI link: https://doi.org/10.1093/biomet/33.3.183
