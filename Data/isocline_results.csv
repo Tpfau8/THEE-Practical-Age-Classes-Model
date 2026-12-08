@@ -1,4 +1,4 @@
-"mu","target_lambda","surv_multiplier","repro_multiplier","Current_R","Current_S_Adults","Current_S_Juveniles","lambda_check","rescue_prob","ci_low","ci_high"
+"mu","target_lambda","surv_multiplier","repro_multiplier","R_aM","S_aM","S_jM","lambda_check","rescue_prob","ci_low","ci_high"
 0.1,1,1,1.25,2.5,0.5,0.2,1,0.139,0.118145852764966,0.16200450385549
 0.1,1,1.01111111111111,1.22252747252747,2.44505494505495,0.505555555555556,0.202222222222222,1,0.105,0.0866848248245401,0.125676848455336
 0.1,1,1.02222222222222,1.19565217391304,2.39130434782609,0.511111111111111,0.204444444444444,1,0.145,0.123747217271755,0.168366322091931
