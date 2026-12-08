@@ -1031,4 +1031,4 @@ The isoclines help us with this conclusion as all the rectangles along an isocli
 
 # References
 
-P.H. Leslie, On the Use of Matrices in Certain Population Mathematics, DOI link: https://doi.org/10.1093/biomet/33.3.183
+P.H. Leslie, On the Use of Matrices in Certain Population Mathematics (1945), DOI link: <https://doi.org/10.1093/biomet/33.3.183>
