@@ -1,31 +1,32 @@
+# Evolutionary Rescue in an Age-Structured Population
 
-# THEE Practical Age Classes model
-This project was conducted as part of the **Theoretical ecology practical Fall semester 2026** by Joschka Rewicki & Tobias Pfau
+This project was conducted as part of the **Theoretical Ecology Practical (Fall Semester 2026)** by **Joschka Rewicki & Tobias Pfau**.
 
-## Introduction 
+## Introduction
 
-The main theme of the practical was modelling Evolutionary rescue: the process by which an initially maladapted population can be rescued from extinction via advantageous mutations.  We were provided with a basic model
-for simulating evolutionary rescue provided by the Bank Lab (https://banklab.github.io) Our task was to find our own research question we could ask 
-and answer using the base model with our own additions. 
+The main theme of the practical was modeling **evolutionary rescue**: the process by which an initially maladapted population avoids extinction via advantageous mutations. Starting from a basic discrete-time evolutionary rescue model provided by the Bank Lab (<https://banklab.github.io>), we formulated and investigated our own research question:
 
-We investigated how juvenile and adult life stages affect the probability of evolutionary rescue when mutations improve stage-specific survival or adult reproduction.
+> **How does age structure influence the probability of evolutionary rescue when mutations provide stage-specific advantages in survival and/or reproduction?**
 
+To answer this question, we extended the model to include juvenile and adult life stages and simulated population trajectories across stage-specific survival and reproduction parameter sweeps.
 
-## Requirements & How to Run 
+## Requirements & How to Run
+
 1. Install **R** and **RStudio**.
-2. Install the required R packages:
+2. Open RStudio and install the required R packages:
    ```r
    install.packages(c("ggplot2", "dplyr", "tidyr"))
    ```
-
+3. Set your working directory to the root folder of this repository (or open the project directly in RStudio so relative paths to `Data/` and `Plots/` resolve properly).
+4. Open `Evolutionary Rescue with Age-Classes.Rmd` and click **Knit** (or run all chunks) to generate the HTML report.
+   * *Note:* The two computationally intensive parameter-sweep chunks are set to `eval=FALSE` so the document knits quickly using the pre-computed summary tables in `Data/`. To re-run the full stochastic simulations from scratch, run those chunks manually in RStudio.
 
 ## Repository Structure
 
-the main file is: Evolutionary Rescue with Age-Classes.Rmd this is the main R Markdown document containing the full model, analyses, plots, and discussion.
-A knitted version Evolutionary Rescue with Age-Classes.html is also provided
-
-The 4 folders in our repository are 
-- AI usage: this folder contains all the AI prompts that were used in this project
-- Data: this folder contains the already generated data in the form of csv files. They are loaded in the .Rmd-file to generate the plots
-- Papers: this folder contains PDFs of Papers that were used in the report
-- Plots: this folder contains a sketch of our life-cycles which is used in our report
+* `Evolutionary Rescue with Age-Classes.Rmd`: Main R Markdown report containing the model description, annotated simulation and analysis code, figures, discussion, and author/AI usage statements.
+* `Evolutionary-Rescue-with-Age-Classes.html`: Knitted HTML version of the final report.
+* `Age Structures Presentation`: Slides from our lab presentation on the project.
+* `AI usage/`: Contains documents of all AI prompts used during the project.
+* `Data/`: Contains pre-computed simulation summary tables (`surv_sweep_summary.csv` and `r_vs_s_summary.csv`) loaded by the `.Rmd` file to generate the results figures.
+* `Papers/`: Contains PDFs of the scientific literature cited in the report.
+* `Plots/`: Contains the life-cycle diagram (`life_cycle_sketch.png`) used in the Methods section.

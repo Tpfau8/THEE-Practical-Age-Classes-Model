@@ -479,8 +479,7 @@ number of replicates: 1000", color = "Mutated trait" )+
     "juveniles" = "lightblue",
     "Mutants same as WT" = "darkblue"), labels = c("adults" = "Increased adult survival", "juveniles" = "Increased juvenile survival"))
    
-ggsave("Plots/Plot_Survcompare_Main.png",plot = Plot_Survcompare, width = 10, height = 6, dpi = 300) 
-print(Plot_Survcompare)  
+print(Plot_Survcompare)
 
 
 ```
@@ -802,7 +801,7 @@ I did not use AI for any literature search
 
 ### General Statement
 
-I used AI at various stages of the project. I always used Gemini. All the general ideas came from myself and i just used the AI to implement these ideas and to formulate them. I've always looked at the code / text that AI generated myself and only used it if it made sense to me.
+I used AI at various stages of the project. I always used Gemini. All the general ideas came from myself and i just used the AI to implement these ideas and to formulate them. I've always looked at the code / text that AI generated myself and only used it if it made sense to me. The README was done with AI, but was also checked again and corrected.
 
 ### Text
 
