@@ -80,6 +80,8 @@ The model relies on the parameters and variables summarized in Table 1:
 
 : Table 1: Model parameters, state variables, and analytical quantities used in the simulations and analyses.
 
+(Both)
+
 ## Simulating a Single Generation
 
 The following code chunk defines the function "`simulate_one_gen()`", which advances the population by one discrete generation while incorporating demographic stochasticity. Wild-type adults produce Poisson-distributed numbers of wild-type juveniles (mean $N_a \cdot R_a \cdot (1-\mu)$) and newly mutated juveniles (mean $N_a \cdot R_a \cdot \mu$). Total mutant juveniles are the sum of these de novo mutants (`New_jtM`) and Poisson-distributed offspring from existing mutant adults (mean $N_{aM} \cdot R_{aM}$). For both genotypes, the number of adults in the next generation is the sum of two independent binomial draws: surviving juveniles who mature into adults, $\text{Binomial}(N_j, S_j)$ for wild types and $\text{Binomial}(N_{jM}, S_{jM})$ for mutants, and surviving adults from the previous generation, $\text{Binomial}(N_a, S_a)$ and $\text{Binomial}(N_{aM}, S_{aM})$, respectively.
@@ -457,6 +459,8 @@ ggplot(df_long, aes(x = Generation, y = Population_Size, color = Age_Class, line
 
 ## Mutants with Increased Juvenile Survival vs. Adult Survival
 
+This is the code-chunk used for generating Figure 3. (Further explenations below)
+
 ```{r, message=FALSE, fig.cap="Fig. 3: Evolutionary rescue probabilities (Y-axis) across simulations with varying survival probabilities for either the juvenile or adult mutants (X-axis). Having the same relative effect of a mutation on the survival probability of juveniles has a greater effect on the rescue probability when the relative effect is large. When the relative effect is small, the reverse is the case. Parameters: N_j0=50, N_a0=50, N_j0M=0, N_a0M=0, R_a=2, R_aM=2, S_j=0.2, S_a=0.5, mu=0.01, t_max=1000, 1000 replicates, stage_surv_mult = 1.0 to 2.0 in steps of 0.05 (S_jM = 0.20–0.40 or S_aM = 0.50–1.00)"}
 
 
@@ -471,7 +475,7 @@ surv_sweep_summary$rescue_prob <- as.numeric(surv_sweep_summary$rescue_prob)
 Plot_Survcompare <- ggplot(surv_sweep_summary, aes(x = S_mut, y = rescue_prob, color = ifelse(!is.na(rescue_prob) & target_stage == "juveniles" & S_mut == min(S_mut[target_stage == "juveniles" & !is.na(rescue_prob)]), "Mutants same as WT", ifelse(!is.na(rescue_prob) & target_stage == "adults" & S_mut == min(S_mut[target_stage == "adults" & !is.na(rescue_prob)]), "Mutants same as WT",target_stage))))+  
   
   geom_point() + labs(x = "survival probability of mutants", y = "rescue probability", title = "Mutations with increased S_jM vs. S_aM", subtitle = "WT Juvenile survival probability: 0.2 WT Adult survival probability: 0.5
-number of replicates: 1000", color = "Which age group" )+
+number of replicates: 1000", color = "Mutated trait" )+
   scale_color_manual(values = c(
     "adults" = "red",
     "juveniles" = "lightblue",
@@ -493,7 +497,7 @@ The highest simulated rescue probability occurs when you double the survival pro
 
 To visualize how different combinations of increases in mutant reproduction ($R_{aM}$) and survival ($S_{aM}$ and $S_{jM}$) influence evolutionary rescue, we plot the empirical rescue probabilities from our two-dimensional parameter sweep as a heatmap overlaid with analytical mutant growth-rate isoclines ($\lambda_{\text{mut}} = 1.0, 1.05, 1.10$), to be able to see an effect of increased reproduction and survival in mutants that goes beyond just increasing the dominant eigenvalue of the mutant population.
 
-```{r r-vs-s-heatmap, fig.cap="Fig. 4: Empirical evolutionary rescue probability across mutant adult reproduction rates (R_aM = 2.0 to 3.0) and joint mutant survival probabilities (S_aM = 0.50 to 0.60, S_jM = 0.20 to 0.24). Solid cyan line: deterministic persistence threshold (lambda_mut = 1.0); dashed black lines: growth-rate isoclines (lambda_mut = 1.05, 1.10). Fixed parameters: N_j0 = 50, N_a0 = 50, N_j0M = 0, N_a0M = 0, R_a = 2, S_j = 0.2, S_a = 0.5, mu = 0.01, t_max = 1000, 10,000 replicates per grid cell. Rescue begins above lambda_mut = 1.0 and appears nearly uniform along constant-lambda isoclines, which suggests no effect of increased reproduction and survival beyond increasing the dominant eigenvalue of the mutant population."}
+```{r r-vs-s-heatmap, fig.cap="Fig. 4: Empirical evolutionary rescue probability across mutant adult reproduction rates (R_aM = 2.0 to 3.0) and joint mutant survival probabilities (S_aM = 0.50 to 0.60, S_jM = 0.20 to 0.24). Solid cyan line: deterministic persistence threshold (lambda_mut = 1.0); dashed black lines: growth-rate isoclines (lambda_mut = 1.05, 1.10). Fixed parameters: N_j0 = 50, N_a0 = 50, N_j0M = 0, N_a0M = 0, R_a = 2, S_j = 0.2, S_a = 0.5, mu = 0.01, t_max = 1000, 10,000 replicates per grid cell. Rescue begins above lambda_mut = 1.0 and appears nearly uniform along constant-lambda isoclines, which suggests no big effect of increased reproduction and survival beyond increasing the dominant eigenvalue of the mutant population."}
 
 # Explicitly define baseline wild-type survival probabilities for the isoclines and secondary y-axis
 S_j <- 0.2  # Wild-type juvenile survival probability
@@ -764,7 +768,7 @@ What could this mean in a conservation scenario? Firstly, if future legal situat
 
 Another biological relevancy of our results is that making predictions and not taking juveniles survival probability of the mutated individuals into account can massively overestimate the probability of a population being rescued by a new mutation. This underlines the importance of taking the specific demographic parameters of a population into account. Not doing so may lead to incorrect decisions concerning the conservation of a population. (Wiedenmann et al., 2009) In the worst case it could potentially lead to the extinction of a population which was thought to be able to rescue itself.
 
-It is important to note that our simulated effects of mutations, e.g. "doubling" of survival probability, is biologically unrealistic. A singular mutation would likely not be able to have such a large effect on the survival probability of juvenile individuals. Also a mutation rate of 0.01 is not biologically feasible. In general the starting parameters must be adjusted according to the species one is working with and assumptions like having higher survival probabilities for adults than for juveniles must be critically evaluated, just like having a constant survival probability for the adult. This essentially makes the assumption that the population is not ageing.
+It is important to note that our simulated effects of mutations, e.g. "doubling" of survival probability, is biologically unrealistic. A singular mutation would likely not be able to have such a large effect on the survival probability of juvenile individuals. Also a mutation rate of 0.01 is not biologically feasible. In general the starting parameters must be adjusted according to the species one is working with and assumptions like having higher survival probabilities for adults than for juveniles must be critically evaluated, just like having a constant survival probability for the adult. This essentially makes the assumption that the population is not ageing. Also one has to be critical about our definition of "rescue". Rescued in this report just means that the total population never was zero after 1000 generations or that it reached 3x the initial population size in the meantime. So it could potentially be that a population that consists of only 1 individual after 1000 generations was marked as rescued. We think that this doesn't substantially skews our results, because we consider it unlikely that a population stays near 0 for over 1000 generations.  
 
 Future research should focus on testing whether the same results as in our simulations can be attained with biologically more realistic parameters for mutation rate and the effects of the mutations. Higher initial population sizes or higher reproduction or survival of the WT-Population would be necessary for evolutionary rescue happening with a reasonable probability. Additionally it would be interesting to conduct similar analysis with more life-stages / age-classes than two.
 
@@ -794,7 +798,7 @@ I used AI at various stages of the project. I always used Gemini. All the genera
 
 ### Text
 
-Often when i had to write text i first let some text be written by the AI. It was rarely kept that way, because i used it as a kind of starting point for what i myself wanted to say. If that was already achieved by the AI though, i didn't change it. This was rarely the case. I also used it when i struggled to formulate a thought into a good sentence. I told AI what i wanted to say and it made some suggestions for formulations.
+Often when i had to write text i first let some text be written by the AI. It was rarely kept that way, because i used it as a kind of starting point for what i myself wanted to say. If that was already achieved by the AI though, i didn't change it. This was rarely the case. I also used it when i struggled to formulate a thought into a good sentence. I told AI what i wanted to say and it made some suggestions for formulations. A final grammar / clarity proofreading pass was conducted with AI. This was then checked again by me.
 
 ### Code
 
