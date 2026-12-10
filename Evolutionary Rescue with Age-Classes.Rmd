@@ -789,6 +789,14 @@ Wiedenmann, J., Fujiwara, M., & Mangel, M. (2009). Transient population dynamics
 # AI Usage Statement
 
 ## Tobias
+### General Statement
+I mainly used AI on code blocks. I exclusively used the program Deepseek, Usually I would use it as a debugger if my code would not run. The code blocks that I originallly created were all looked over during the practical by both joschka and I.
+### Text
+I did not use AI for any text elements I wrote in the report. I mainly focused on the discussion and the original results page which has since been revised.  
+### Code
+codeblocks for plotting that I created (e.g plotting increased juvenile vs mutatnt survival rates) I  created the majority of the Ggplot code without the help of AI but as I ran into problems I would use AI's help. In code blocks where we ran simulation so non plotting code blocks AI generated code was used more liberally but always checked afterwards by both Joschka and I 
+### Literature Search 
+I did not use AI for any literature search
 
 ## Joschka
 
