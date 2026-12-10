@@ -28,4 +28,4 @@ The 4 folders in our repository are
 - AI usage: this folder contains all the AI prompts that were used in this project
 - Data: this folder contains the already generated data in the form of csv files. They are loaded in the .Rmd-file to generate the plots
 - Papers: this folder contains PDFs of Papers that were used in the report
-- Plots: this folder contains the generated plots as png files.
+- Plots: this folder contains a sketch of our life-cycles which is used in our report
