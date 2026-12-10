@@ -56,7 +56,7 @@ The parameters of the wild-type population are chosen so that it declines toward
 The model relies on the parameters and variables summarized in Table 1:
 
 | Parameter / Variable | Description |
-|:-----------------------------------|:-----------------------------------|
+|:---|:---|
 | `N_j`, `N_a` ($N_j$, $N_a$) | Current population size of wild-type juveniles and adults |
 | `N_jM`, `N_aM` ($N_{jM}$, $N_{aM}$) | Current population size of mutant juveniles and adults |
 | `N_j0`, `N_a0` ($N_{j0}$, $N_{a0}$) | Initial population size of wild-type juveniles and adults at $t = 0$ |
