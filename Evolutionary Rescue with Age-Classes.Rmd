@@ -574,6 +574,8 @@ ggplot(r_vs_s_summary, aes(x = R_aM, y = S_aM)) +
 
 Figure 3 shows how empirical evolutionary rescue probability varies across mutant reproduction rates (x-axis) and joint mutant survival probabilities for adults (left y-axis) and juveniles (right y-axis), with brighter colors indicating higher rescue probabilities. Below the solid cyan isocline ($\lambda_{\text{mut}} = 1.0$), mutants cannot sustain positive population growth and rescue probabilities remain near zero. Above this threshold, rescue probability increases smoothly along both axes as reproduction and survival probabilities rise. Every point along a given dashed isocline ($\lambda_{\text{mut}} = 1.05$ or $\lambda_{\text{mut}} = 1.10$) shares the same asymptotic mutant growth rate despite combining different values of reproduction and survival. Visually, the color gradient along these constant-$\lambda$ curves appears nearly uniform, suggesting that $\lambda_{\text{mut}}$ explains most of the variation in rescue probability.
 
+(Text: Joschka Rewicki, Code: Joschka Rewicki)
+
 ## Comparing Simulated Rescue to Calculated Rescue
 
 Because it is hard to spot small differences from color gradients we can't conclude that $\lambda_{mut}$ explains all the variation, though. This was the reason to make the next, more quantitative, analysis where we could show $\lambda_{mut}$ actually doesn't explain all the variation.
@@ -747,9 +749,11 @@ ggplot(plot_data, aes(x = lambda_mutant, y = Rescue_Probability, color = Source)
   ylim(0, 1)
 ```
 
-From Figure 5 we can now conclude that $\lambda_{mut}$ doesn't fully explain the rescue probability. If that would be the case we would find the points of the simulation on one line, as can be seen for the "Formula ($u = \mu$)".
+From Figure 4 we can now conclude that $\lambda_{mut}$ doesn't fully explain the rescue probability. If that would be the case we would find the points of the simulation on one line, as can be seen for the "Formula ($u = \mu$)".
 
 Figure 5 also shows that applying the unstructured Orr & Unckless approximation directly with the raw mutation rate ($u = \mu$) systematically and substantially overestimates evolutionary rescue. Because the classical equation assumes that every newly mutated individual immediately enters a homogeneous reproducing pool, it ignores early juvenile mortality. Scaling the mutation rate by mutant juvenile survival ($u_{\text{eff}} = \mu \cdot S_{jM}$) brings the analytical prediction much closer to the simulated rescue probabilities, especially for the simulations with either very high or very low values for $\lambda_{mut}$, although there is now a slight but systematic underestimation of the rescue probability.
+
+(Text: Joschka Rewicki, Code: Joschka Rewicki)
 
 # Discussion
 
@@ -764,6 +768,8 @@ It is important to note that our simulated effects of mutations, e.g. "doubling"
 
 Future research should focus on testing whether the same results as in our simulations can be attained with biologically more realistic parameters for mutation rate and the effects of the mutations. Higher initial population sizes or higher reproduction or survival of the WT-Population would be necessary for evolutionary rescue happening with a reasonable probability. Additionally it would be interesting to conduct similar analysis with more life-stages / age-classes than two.
 
+(Both)
+
 # References
 
 P.H. Leslie, On the Use of Matrices in Certain Population Mathematics (1945), DOI link: <https://doi.org/10.1093/biomet/33.3.183>
@@ -771,3 +777,18 @@ P.H. Leslie, On the Use of Matrices in Certain Population Mathematics (1945), DO
 H.A. Orr & R.I. Unckless, Population Extinction and the Genetics of Adaptation (2008), DOI link: <https://doi.org/10.1086/58946>
 
 J. Wiedenmann, M. Fujiwara, M. Mangel, Transient population dynamics and viable stage or age distributions for effective conservation and recovery (2009), DOI link: <https://doi.org/10.1016/j.biocon.2009.07.031>
+
+
+# AI Usage Statement
+### Tobias
+
+### Joschka
+#### General Statement
+I used AI at various stages of the project. I always used Gemini. All the general ideas came from myself and i just used the AI to implement these ideas and to formulate them. I've always looked at the code / text that AI generated myself and only used it if it made sense to me. 
+#### Text
+Often when i had to write text i first let some text be written by the AI. It was rarely kept that way, because i used at as a kind of starting point for what i myself wanted to say. If that was already achieved by the AI though, i didn't change it. This was rarely the case. I also used it when i struggeled to formulate a thought into a good sentence. I told AI what i wanted to say and it made some suggestions for formulations.
+#### Code
+The Code where I generated data / ran simulations i mostly did myself, although I often searched for specific functions to use or if something didn't work i asked where the bug could be. My Plots (Figueres 3 and 4) where fully generated with AI. I tried to make sense of it myself though to confirm that the code actually does what i want it to do. The calculations of `s` and `r` with the formula for the dominant eigenvalue i had previously done myself. I gave the calculations to the AI and told it then to make one big code chunk which connects my calculations with code that makes a nice plot. 
+#### Literature Search
+I searched for a paper that contains information about leslie-matrix-calculations also with Gemini. It came up with the paper by Leslie himself from 1945. I myself confirmed that the paper exists and that it actually contains the information.
+

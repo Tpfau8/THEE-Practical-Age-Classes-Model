@@ -2295,36 +2295,42 @@ values of reproduction and survival. Visually, the color gradient along
 these constant-<span class="math inline">\(\lambda\)</span> curves
 appears nearly uniform, suggesting that <span class="math inline">\(\lambda_{\text{mut}}\)</span> explains most of the
 variation in rescue probability.</p>
-<p>Because it is hard to spot small differences from color gradients we
-can’t conclude that <span class="math inline">\(\lambda_{mut}\)</span>
-explains all the variation, though. This was the reason to make the
-next, more quantitative, analysis where we could show small effects</p>
 </div>
 <div id="comparing-simulated-rescue-to-calculated-rescue" class="section level2">
 <h2>Comparing Simulated Rescue to Calculated Rescue</h2>
 <p>Because it is hard to spot small differences from color gradients we
 can’t conclude that <span class="math inline">\(\lambda_{mut}\)</span>
 explains all the variation, though. This was the reason to make the
-next, more quantitative, analysis where we could show <span class="math inline">\(\lambda_{mut}\)</span> doesn’t explain all the
-variation.</p>
+next, more quantitative, analysis where we could show <span class="math inline">\(\lambda_{mut}\)</span> actually doesn’t explain
+all the variation.</p>
 <p>In a classical unstructured discrete-time model of evolutionary
 rescue, the probability of rescue from de novo mutations is approximated
 by (Orr &amp; Unckless - 2008):</p>
-<p><span class="math display">\[P_{\text{new}} = 1 -
-\exp\!\left(-\frac{2 N_0 u (s - r)}{r}\right)\]</span></p>
-<p>where <span class="math inline">\(N_0\)</span> is the initial
-population size, <span class="math inline">\(u\)</span> is the
-beneficial mutation rate, <span class="math inline">\(r = 1 -
-\lambda_{\text{WT}}\)</span> is the wild-type rate of population
-decline, and <span class="math inline">\(s = \lambda_{\text{mut}} -
-\lambda_{\text{WT}}\)</span> is the mutant’s selection advantage
-(defined for mutants capable of positive growth, <span class="math inline">\(\lambda_{\text{mut}} \ge 1\)</span>, i.e., <span class="math inline">\(s \ge r\)</span>).</p>
+<p><span class="math display">\[
+P_{\text{new}} = 1 - \exp\!\left(-\frac{2 N_0 u (s - r)}{r}\right)
+\]</span></p>
+<p><span class="math display">\[
+\begin{aligned}
+\text{where:} \quad &amp; P_{\text{new}} &amp;&amp; \text{probability of
+rescue} \\
+&amp; N_0 &amp;&amp; \text{initial population size} \\
+&amp; u &amp;&amp; \text{(beneficial) mutation rate} \\
+&amp; s &amp;&amp; \text{advantage (on growth rate) of mutation} \\
+&amp; r &amp;&amp; \text{wild-type decline rate}
+\end{aligned}
+\]</span></p>
+<p>As we don’t have <span class="math inline">\(s\)</span> and <span class="math inline">\(r\)</span> as parameters in our model, we
+translated them in the following way: <span class="math inline">\(s =
+\lambda_{\text{mut}} - \lambda_{\text{WT}}\)</span> and <span class="math inline">\(r = 1 - \lambda_{\text{WT}}\)</span></p>
+<p>Because evolutionary rescue is only possible and the equation only
+works when <span class="math inline">\(s &gt; r\)</span>, we had to get
+rid of the rows in <code>r_vs_s_summary</code> where this condition
+wasn’t met for the analysis.</p>
 <p>To test whether this unstructured formula accurately predicts rescue
 in our two-stage model, we map the mutant and wild-type Leslie-matrix
 eigenvalues (<span class="math inline">\(\lambda_{\text{mut}}\)</span>
 and <span class="math inline">\(\lambda_{\text{WT}}\)</span>) from our
-pre-computed <span class="math inline">\(R_{aM}\)</span> vs. <span class="math inline">\(S\)</span> grid
-(<code>Data/r_vs_s_summary.csv</code>) onto <span class="math inline">\(s\)</span> and <span class="math inline">\(r\)</span>. Because every de novo mutant in our
+pre-computed (<code>Data/r_vs_s_summary.csv</code>) onto <span class="math inline">\(s\)</span> and <span class="math inline">\(r\)</span>. Because every de novo mutant in our
 life cycle enters the population as a juvenile and must survive the
 juvenile stage before reproducing, we evaluate two parameterizations of
 the mutation rate: the raw per-offspring mutation rate (<span class="math inline">\(u = \mu\)</span>) and an effective mutation rate
@@ -2347,133 +2353,78 @@ overestimates rescue, whereas scaling by mutant juvenile survival (u =
 mu * S_jM) tracks the simulated rescue probabilities much more closely.
 </p>
 </div>
-<p>Figure 5 shows that applying the unstructured Orr &amp; Unckless
-approximation directly with the raw mutation rate (<span class="math inline">\(u = \mu\)</span>) substantially overestimates
-evolutionary rescue across the entire positively growing range (<span class="math inline">\(\lambda_{\text{mut}} \in [1.0, 1.2]\)</span>).
-Because the classical equation assumes that every newly mutated
-individual immediately enters a homogeneous reproducing pool, it ignores
-early juvenile mortality.Scaling the mutation rate by mutant juvenile
-survival (<span class="math inline">\(u_{\text{eff}} = \mu \cdot
-S_{jM}\)</span>) brings the analytical prediction much closer to the
-simulated rescue probabilities, capturing both the overall magnitude and
-the steepness of the curve. Remaining discrepancies—with the adjusted
-formula lying slightly below the simulated values—reflect structural
-features not captured by the unstructured approximation: in our model,
-demographic stochasticity in survival follows a binomial rather than a
-Poisson distribution (reducing early extinction risk relative to
-Haldane’s <span class="math inline">\(2(s-r)\)</span> establishment
-approximation), and only adults produce offspring at rate <span class="math inline">\(R_a = 2\)</span> while the population transitions
-away from its initial <span class="math inline">\(50{:}50\)</span> age
-split.</p>
+<p>From Figure 5 we can now conclude that <span class="math inline">\(\lambda_{mut}\)</span> doesn’t fully explain the
+rescue probability. If that would be the case we would find the points
+of the simulation on one line, as can be seen for the “Formula (<span class="math inline">\(u = \mu\)</span>)”.</p>
+<p>Figure 5 also shows that applying the unstructured Orr &amp; Unckless
+approximation directly with the raw mutation rate (<span class="math inline">\(u = \mu\)</span>) systematically and substantially
+overestimates evolutionary rescue. Because the classical equation
+assumes that every newly mutated individual immediately enters a
+homogeneous reproducing pool, it ignores early juvenile mortality.
+Scaling the mutation rate by mutant juvenile survival (<span class="math inline">\(u_{\text{eff}} = \mu \cdot S_{jM}\)</span>) brings
+the analytical prediction much closer to the simulated rescue
+probabilities, especially for the simulations with either very high or
+very low values for <span class="math inline">\(\lambda_{mut}\)</span>,
+although there is now a slight but systematic underestimation of the
+rescue probability.</p>
 </div>
 </div>
 <div id="discussion" class="section level1">
 <h1>Discussion</h1>
-<p>Is the effect on evolutionary rescue greater when we increase adult
-or juvenile survival probability?</p>
-<p>From our plot we could conclude that increased Mutant Juvenile
+<p>From Figure 3 we could conclude that increased Mutant Juvenile
 Survival Probabilities have a greater effect than increased Mutant Adult
-survival probabilities. We selected the starting WT survival
-probabilities as we felt it reflected a biological population where the
-juveniles are more vulnerable than the adults. See the appendix for our
-brief excursion into different starting parameters.</p>
-<p>2 data points that helped us come to this conclusion are where the
-survival probability’s are doubled in juveniles or adults in fig 1. This
-is essentially the “largest effect” the mutation can have. Not only do
-we see juveniles have the highest rescue probability, the 6 highest
-rescue probabilities all occur at the top end of the mutated juvenile
-survival probability’s (Rescue probabilities of 0.754, 0.716, 0.713,
-0.693, 0.640). The highest observed rescue probability in mutant adults
-is only 0.628 at the highest mutation effect. What could this mean in a
-conservation scenario? If you were hoping to preserve a maladapted
-population by simply letting a beneficial mutation rescue the population
-then increasing the probability of juvenile survival would make more
-sense. If a large effect mutation would arise this would have the
-greatest increase in the rescue probability.</p>
-<p>We are unsure if the observed Steeper curve when increasing juvenile
-survival probability is something we can draw conclusions on. Since we
-use a multiplication and do not iterate over fixed value. This means
-that for example the first increase in survival probability for
-juveniles is 0.2 * 1.05 = <strong>0.21</strong> where as the first step
-when increasing the adult survival probability’s is 0.5 * 1.05 =
-<strong>0.525</strong> . Although we are increasing both values by the
-same factor (here 0.105) the steps at which they increase are different.
-This can lead to a “skew” in our results.</p>
-<p>What is the biological relevance? Imagine a hypothetical scenario
-based on our simulations. You as someone who is interested in conserving
-this population are using the survival probability of adults as a
-measure to deem if a population can be considered safe from extinction.
-A large effect mutation has arisen which leads to the adult survival
-probability of 0.975. 97.5% of the Adult population ends up surviving
-thus fulfilling the metric that you use to deem a population stable. In
-the long run how ever there is still a 40% chance that this population
-may still go extinct (as the rescue probability with these parameters is
-at around 60%). It would therefore still be important, if you had the
-resources, to consider aiding other parts of the population to increase
-the chances rescue. Simply looking at one aspect of the population or a
-certain population threshold may lead incorrect decisions about the
-populations stability. (Wiedenmann-2009)</p>
-<p>It is important to note a “doubling” of survival probability’s is
-biologically unrealistic. A singular mutation would likely not be able
-to have such a large effect on the survival probability of juvenile
-individuals.</p>
-<p>fig 2. Comparing</p>
-<p>The goal of our heat map was to see whether increasing either
-reproduction rate or survival probability had a greater effect on the
-rescue probability. Compared to our first analysis, here we ask the
-question of whether the function of the mutation / where the mutation
-acts matters.</p>
-<p>A heat map is helpful as it allows us to compare low reproduction
-rates with high survival probabilitys, high reproduction rates with low
-survival probabilitys etc. We expected that a mutation of one function
-may be able to compensate another, for example if you have an introduced
-mutation that only minimally effects the survival probability if having
-a mutation that greatly effects the reproduction rate can compensate
-this minimal effect. The other interesting data we can observe in our
-graph is how mutant reproduction rates effect the population as before
-in our first analysis we only changed the survival probabilitys and our
-mutant population had the same reproduction rates as the wild type.</p>
-<p>What we can conclude from the general gradient trend in our graph is
-a somewhat linear relationship. As mutant reproduction rates increase
-and mutated survival probabilitys increase, the rescue probability
-increases with it. This could indicate that in our biological system
-having an increased mutant reproduction rate has a similar effect on
-evolutionary rescue as an increased mutant survival probability.</p>
-<p>Neither the survival probability nor the reproduction rate seems to
-have a “greater” effect. A conclusion you could draw from this is that
-accumulating beneficial mutaitons that act on different functions is
-more beneficial for evolutionary rescue than if a mutation arises with a
-strong effect on one function.</p>
-<p>The isoclines help us with this conclusion as all the rectangles
-along an isocline have the same overall growth rate. if we follow an
-isocline we see that the differences in color are very minimal. If it
-were the case that Reproduction rate had a more substantial effect than
-if you were to follow an isocline (say the dashed isocline above the
-cyan isocline) then as you move along towards the bottom right corner
-you should see the colors become brighter. In our simulations we do not
-see any trend like this but instead see a more constant color
-gradient.</p>
-<ul>
-<li><p>points still to be discussed</p>
-<p>is there more “high rescue prob” squares in one of the axis? what
-does this say about our model? what could changing the model do / adding
-more age classes. more of a discussion on what could be done in the
-future.</p></li>
-</ul>
-<div id="points-still-to-be-added-to-discussion" class="section level3">
-<h3><strong>points still to be added to discussion</strong></h3>
-<ul>
-<li><p>CLEAR QUESTION –&gt; ANSWER. at the moment the discussion is more
-general ideas not yet answering our question. We would like to do this
-together and have yet to have time to do this</p></li>
-<li><p>literature analysis, some of the points I mentioned are based of
-the papers I read but i have not cited them accurately</p></li>
-<li><p>what does this say about our model? can we explain why data was
-simulated the way it was</p></li>
-<li><p>what could changing the model do / adding more age classes. more
-of a discussion on what could be done in the future.</p></li>
-</ul>
-</div>
+survival probabilities when relative effect of the mutation on survival
+probability is high. The reason for this being flipped when the relative
+effect of the mutation on survival probability is low may be that a
+relative increase of adult survival probability has a greater effect on
+the <span class="math inline">\(\lambda\_{mut}\)</span> than an increase
+of juveniles survival probability with the same factor. This may be the
+more important effect for lower values of <code>stage_surv_mult</code>.
+But the rescue probability doesn’t solely depend on <span class="math inline">\(\lambda_{mut}\)</span> (Tobias &amp; Joschka -
+2026 ;) ). So higher <code>S_jM</code> additionally to <code>mu</code>
+allows more mutant individuals to reach the reproducing stage may become
+more important with higher <code>stage_surv_mult</code>. Further
+research could explore this hypothesis and may prove this mathemytically
+via our version of Orr &amp; Unckless’s formula for <span class="math inline">\(P_{new}\)</span>.</p>
+<p>What could this mean in a conservation scenario? Firstly, if future
+legal situations would allow genome editing of declining population and
+one would have the choice between two mutations having the same very
+large relative effect on either juvenile or adult survival probability,
+one should put resources into introducing an individual with the
+mutation increasing juvenile survival into the declining population.
+Secondly, if you were hoping to preserve a maladapted population by
+simply letting a beneficial mutation rescue the population, we can make
+claims that then increasing the probability of juvenile survival by an
+additional conservation measure would make more sense. If a large effect
+mutation would arise this would have the greatest increase in the rescue
+probability.</p>
+<p>Another biological relevancy of our results is that making
+predictions and not taking juveniles survival probability of the mutated
+individuals into account can massively overestimate the probability of a
+population being rescued by a new mutation. This underlines the
+importance of taking the specific demographic parameters of a population
+into account. Not doing so may lead to incorrect decisions concerning
+the conservation of a population. (Wiedenmann-2009) In the worst case it
+could potentially lead to the extinction of a population which was
+thought to be able to rescue itself.</p>
+<p>It is important to note that our simulated effects of mutations,
+e.g. “doubling” of survival probability, is biologically unrealistic. A
+singular mutation would likely not be able to have such a large effect
+on the survival probability of juvenile individuals. Also a mutation
+rate of 0.01 is not biologically feasible. In general the starting
+parameters must be adjusted according to the species one is working with
+and assumptions like having higher survival probabilities for adults
+than for juveniles must critically evaluated, just like having a
+constant survival probability for the adult. This essentially makes the
+assumption that the population is not ageing.</p>
+<p>Future research should focus on testing whether the same results as
+in our simulations can be attained with biologically more realistic
+parameters for mutation rate and the effects of the mutations. Higher
+initial population sizes or higher reproduction or survival of the
+WT-Population would be necessary for evolutionary rescue happening with
+a reasonable probability. Additionally it would be interesting to
+conduct similar analysis with more life-stages / age-classes than
+two.</p>
 </div>
 <div id="references" class="section level1">
 <h1>References</h1>
